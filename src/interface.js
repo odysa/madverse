@@ -20,16 +20,17 @@ const icons={Footprints,PersonRunning,Bike,ChevronDown,ArrowRight,MapPin,Gamepad
   Smartphone,SlidersHorizontal,CircleHelp,Leaf,Aperture,Kayak,GitPullRequest,ArrowUpRight,
   DoorOpen,ShoppingBag,Utensils,Wallet,Plus,Minus,UserRound,UsersRound,Copy,Link2,Bird,LogOut,MessageCircle,Hand,Drone,ArrowDown,ChevronsUp,Shirt,RecumbentIcon};
 export const $=sel=>document.querySelector(sel),all=sel=>Array.from(document.querySelectorAll(sel));
-export function icon(name,size=20,width=1.875){
-  return createElement(icons[name],{width:size,height:size,'stroke-width':width,'aria-hidden':'true'}).outerHTML
+function iconNode(name,size=20,width=1.875){
+  return createElement(icons[name],{width:size,height:size,'stroke-width':width,'aria-hidden':'true'})
 }
+export function icon(name,size,width){return iconNode(name,size,width).outerHTML}
 const leaf=`<svg viewBox="0 0 100 108" xmlns="http://www.w3.org/2000/svg">
   <defs><linearGradient id="gold" x1=".42" x2=".85" y1="1" y2=".17"><stop stop-color="#d9510c"/><stop offset=".5" stop-color="#ff9418"/><stop offset="1" stop-color="#ffce58"/></linearGradient></defs>
   <path fill="url(#gold)" d="M48 89 39 86 23 89 27 80 15 76 21 73 2 61 10 60 7 50 18 53 16 44 25 50 28 44 36 56 38 53 28 32 35 34 30 17 40 22 41 13 45 16 50 0 54 14 60 8 60 23 72 16 66 35 73 33 63 55 67 55 76 42 78 49 88 42 87 51 97 48 93 60 100 59 80 72 87 75 75 80 78 89 62 86 53 89 53 93 50 100 43 107 40 105 47 97Z"/>
   <path fill="#ffcd50" opacity=".7" d="M49 89 49 72 17 56 49 70 43 54 37 39 49 60 50 11 51 61 65 32 52 67 86 55 52 70 51 88Z"/>
 </svg>`;
 export function decorate(){
-  for(const item of all('[data-icon]'))item.outerHTML=icon(item.dataset.icon);
+  for(const item of all('[data-icon]'))item.replaceWith(iconNode(item.dataset.icon));
   $('.maple').innerHTML=leaf;
   const compass=['N','NE','E','SE','S','SW','W','NW'];
   $('#ribbon').innerHTML=Array.from({length:73},(_,i)=>{

@@ -99,6 +99,20 @@ async function testHandoff(w,start){
     assert.equal(q.take(list).packet,3);
     assert.equal(sends.length,3);
 
+    // The title worker reached the skyline. Press Play while a distant
+    // block is in flight and keep the unstarted skyline on the main thread.
+    q.prepareLake(w,false,start,1);lake();
+    while(q.busy.lod<2)reply({packet:1,bytes:10});
+    list=arrivalBlocks(w,start,0).filter(j=>j.lod===2).slice(0,2);
+    const [busy,local]=list;
+    q.plan(list,0);
+    assert.equal(q.busy,busy);
+    assert.equal(q.take(list),local);
+    assert(!('packet' in local));
+    assert.equal(q.take(list),null);
+    reply({packet:3,bytes:10});
+    assert.equal(q.take(list).packet,3);
+
     list=jobs();sends.length=0;
     q.prepareLake(w,false,start);lake();
     reply({packet:1,bytes:10});
@@ -161,20 +175,21 @@ async function test(){
     }
     for(const [pos,count] of [[start,0],[start,2],[start,999],[mall,3]]){
       sends.length=0;
-      const lake=await q.prepareLake(w,false,start);
+      const lake=await q.prepareLake(w,false,start,1);
       assert(lake?.waves&&q.busy);
       while(q.busy&&q.ready.size<count)await q.completion;
       const inFlight=q.busy;
       const predicted=q.ready.size;
       if(count===999){
-        assert(predicted>4);
+        assert(predicted>arrivalBlocks(w,start).length);
+        assert(q.prepared<=24*1024*1024);
         active.setQuality(0);
         assert.equal(q.ready.size,predicted);
         active.setQuality(2);
         bytes=q.prepared
       }
       active.schedule(pos.x,pos.z);
-      const jobs=active.jobs.filter(j=>j.kind==='b'&&j.lod<2);
+      const jobs=active.jobs.filter(j=>j.kind==='b'&&(j.lod<2||q.ready.has(q.arrival.get(j.id))));
       const needed=jobs.length;
       q.plan(jobs,2);
       assert(!q.arrival);

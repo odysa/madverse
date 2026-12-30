@@ -1,3 +1,4 @@
+import * as T from 'three';
 import {C,M,tau,signs} from './redgym-kit.js';
 
 // Suspended opal glass with a scalloped rim and an aged bronze canopy.
@@ -71,7 +72,7 @@ export function clock(m,x,y,z){
 
 // One inexpensive draw for the light scattered within the opal glass.
 // Keep occlusion from the modeled iron hardware and surrounding beams.
-export function blooms(T,group,spots){
+export function blooms(group,spots){
   if(!spots.length)return;
   const geometry=new T.BufferGeometry();
   const p=[],tex=[],colors=[],axis=[],index=[];

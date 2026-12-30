@@ -1,4 +1,4 @@
-import {west,flights,lowerFlight,lowerStart,deckLevel} from './waterfront.js';
+import {west,flights,lowerFlight,lowerStart,deckLevel,pierEnd} from './waterfront.js';
 
 // The ground is cut away under the Terrace. Its boundary belongs to
 // the park and trail on the outside, even though a point precisely on
@@ -29,13 +29,19 @@ function node(w,x,row){
 export function landingEdges(w){
   return boundaries.map(([x,first,last])=>{
     const vertices=[];
-    for(let row=first;row<=last;row+=2)vertices.push(node(w,x,row));
+    for(let row=first;row<=last;row+=2){
+      if(x===west.edge&&row===-10){
+        const toe=pierEnd(x);
+        vertices.push([x,-.52,toe],[x,deckLevel,toe+.011])
+      }
+      vertices.push(node(w,x,row))
+    }
     return vertices
   })
 }
 
 export function fitLandings(w,x,z,step,points,normals,uv,indices,scale){
-  if(x< -128||x>128||(z!==0&&!(z===-128&&x===-128)))return;
+  if(x< -128||x>128||z!==0)return;
   const skirt=(128/step+1)**2,span=128*scale+4;
   const put=(i,X,y,Z)=>{
     const a=w.altitude(X-1.5,Z)-w.altitude(X+1.5,Z);

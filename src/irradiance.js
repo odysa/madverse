@@ -1,13 +1,31 @@
 import * as T from 'three';
+import {asset,inflate} from './game-assets.js';
+
+function lightGrid(bounds,buffer){
+  const [x,z,X,Z]=bounds,W=(X-x)/4,H=(Z-z)/4,size=W*H*2;
+  if(buffer.byteLength!==size*4&&buffer.byteLength!==size*3.5)
+    throw Error('The light grid and survey extents differ.');
+  return {x,z,X,Z,W,H,size}
+}
+
+// Start the download alongside the map. Only validate once the map is
+// available, so a malformed cached grid retries without reloading campus.
+export function readLighting(world,afternoon){
+  const extent=Promise.resolve(world).then(w=>w.bounds,()=>null);
+  return asset(afternoon?'world/afternoon.gz':'world/light.gz',async response=>{
+    const bytes=await inflate(response),bounds=await extent;
+    if(bounds)lightGrid(bounds,bytes);
+    return bytes
+  })
+}
 
 // Two diffuse probes per 4 m cell. See scripts/irradiance.mjs. The upper
 // and lower rows of the atlas are separated vertically, so even devices
 // with a small MAX_3D_TEXTURE_SIZE can use hardware bilinear filtering.
 export function loadLighting(world,buffer){
   if(!world||!buffer)return {field:{value:null},rect:{value:new T.Vector4(0,0,0,0)}};
-  const [x,z,X,Z]=world.bounds,W=(X-x)/4,H=(Z-z)/4,size=W*H*2;
+  const {x,z,X,Z,W,H,size}=lightGrid(world.bounds,buffer);
   const bytes=new Uint8Array(buffer);
-  if(bytes.length!==size*4&&bytes.length!==size*3.5)throw new Error('The light grid and survey extents differ.');
   for(let i=1;i<bytes.length;i++)if(i%W)bytes[i]+=bytes[i-1];
   const data=new Uint8ClampedArray(size*4);
   const deltas=new Int8Array(bytes.buffer,bytes.byteOffset,bytes.length);

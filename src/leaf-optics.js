@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {clamp} from './geo.js';
+import {clamp} from './math.js';
 import {petioles} from './petiole.js';
 
 // Recover a small vascular relief and optical map from each actual colour
@@ -72,13 +72,17 @@ function relief(out,layer,side,src,work){
   }
 }
 
-export function leafOptics(palette){
-  const {width,data}=palette.image,n=width>>1,depth=petioles.length;
+export function tissuePixels(data,width){
+  const n=width>>1,depth=petioles.length;
   const out=new Uint8Array(n*n*4*depth);
   const count=(n+10)**2;
   const work={sample:new Float32Array(count),ridge:new Float32Array(count)};
   for(let layer=0;layer<depth;layer++)relief(out,layer,width,data,work);
-  const result=new T.DataArrayTexture(out,n,n,depth);
+  return out
+}
+export function leafOptics({image:{width,data},userData}){
+  const out=userData?.tissue??tissuePixels(data,width),n=width>>1;
+  const result=new T.DataArrayTexture(out,n,n,petioles.length);
   result.minFilter=T.LinearMipmapLinearFilter;
   result.magFilter=T.LinearFilter;
   result.generateMipmaps=true;

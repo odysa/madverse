@@ -857,7 +857,10 @@ export class People{
       const grade=(w.floor(X+.48*dx,Z+.48*dz)-w.floor(X-.48*dx,Z-.48*dz))/.96;
       if(Math.abs(grade)>.43)continue;
       const fade=clamp((reach-d)*.083)*clamp((d-.64)*2.91);
-      visible.push({agent,path,travel,...pt,ride:agent.ride,d,y,grade,fade})
+      // Walkers, riders and seated visitors share one record shape. Keep
+      // the optional turns and the lateral speed during a pass.
+      visible.push({agent,path,travel,x:X,z:Z,dx,dz,ride:agent.ride,d,y,grade,fade,
+        speed:pt.speed,steer:pt.steer,lateralSpeed:pt.lateralSpeed,steering:pt.steering,lean:pt.lean})
     }
     visible.sort((a,b)=>a.d-b.d);
     const current=[];let fine=0;

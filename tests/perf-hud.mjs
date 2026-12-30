@@ -60,6 +60,23 @@ try{
   await page.locator('#perf-hud [data-act="details"]').click();
   assert.equal(await page.locator('#perf-hud [data-k="details"]').isVisible(),true);
 
+  // Keep the outdoor atlas ready across a room visit, even on software WebGL.
+  const rayStates=await page.evaluate(()=>{
+    const api=window.__madversePerf,probe=api._probe,game=probe.runtime;
+    const rays={enabled:true,active:true,stats:{triangles:42}};
+    function read(interior){
+      probe.runtime={...game,rays,interior};
+      probe.hud.updateText(performance.now());
+      const {environment,rayBvh}=api.snapshot(),{meta,bvh}=probe.hud.els;
+      return [meta.textContent.includes('Ray Tracing On'),bvh.textContent==='Off',
+        environment.raysActive,rayBvh?.active??null,api.sessionLog().settings.raysActive];
+    }
+    try{return [read(null),read({id:1}),read(null)]}
+    finally{probe.runtime=game;probe.hud.updateText(performance.now())}
+  });
+  const outside=[true,false,true,true,true];
+  assert.deepEqual(rayStates,[outside,[false,true,false,null,false],outside]);
+
   // 3. Map heatmap legend appears when HUD is on, hides when HUD is off
   await page.keyboard.press('KeyM');
   await page.waitForSelector('#perf-map-legend:visible');

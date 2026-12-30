@@ -1,14 +1,14 @@
 @font-face {
   font-family:'DM Sans Variable'; font-weight:100 900; font-display:swap;
-  src:url('../node_modules/@fontsource-variable/dm-sans/files/dm-sans-latin-wght-normal.woff2') format('woff2')
+  src:url('../node_modules/@fontsource-variable/dm-sans/files/dm-sans-latin-wght-normal.woff2?no-inline') format('woff2')
 }
 @font-face {
   font-family:'Fraunces Variable'; font-weight:100 900; font-display:swap;
-  src:url('../node_modules/@fontsource-variable/fraunces/files/fraunces-latin-full-normal.woff2') format('woff2')
+  src:url('../node_modules/@fontsource-variable/fraunces/files/fraunces-latin-full-normal.woff2?no-inline') format('woff2')
 }
 @font-face {
   font-family:'Fraunces Variable'; font-weight:100 900; font-style:italic; font-display:swap;
-  src:url('../node_modules/@fontsource-variable/fraunces/files/fraunces-latin-full-italic.woff2') format('woff2')
+  src:url('../node_modules/@fontsource-variable/fraunces/files/fraunces-latin-full-italic.woff2?no-inline') format('woff2')
 }
 :root{
   --cream:#fff9ed;
@@ -47,6 +47,7 @@ kbd{
   min-width:23px;height:23px;padding:0 5px;border:1px solid #ffffff64;border-radius:5px
 }
 #title,#hud,#photo,#game,#loading,.cover,.title-shade{position:absolute;inset:0;width:100%;height:100%}
+#title button[aria-busy=true]{cursor:progress;opacity:.7}
 #game{outline:none;display:block;cursor:grab;touch-action:none}
 #game.aiming{cursor:grabbing}
 #title{isolation:isolate;background:#423222;--head:min(9.8vw,15.9vh,167px)}

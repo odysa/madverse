@@ -10,16 +10,19 @@ function gradient(){
     const freq=5+Math.pow(rnd(),1.7)*67,theta=(rnd()-.5)*1.65+.83;
     const x=Math.floor(Math.cos(theta)*freq),z=Math.floor(Math.sin(theta)*freq);
     const w=.97/Math.pow(freq,.315),X=w*Math.cos(theta),Z=w*Math.sin(theta);
-    let seed=(rnd()*n)|0;
+    const seed=(rnd()*n)|0;
+    let p=0;
     for(let j=0;j<n;j++){
       let u=seed+j*z;
       for(let k=0;k<n;k++){
-        const s=wave[u&255],p=(j*n+k)*2;u+=x;
-        a[p]+=s*X;a[p+1]+=s*Z
+        const s=wave[u&255];u+=x;
+        a[p++]+=s*X;a[p++]+=s*Z
       }
     }
   }
-  return Uint8Array.from(a,e=>clamp(127.5+e*28,0,255))
+  const bytes=new Uint8Array(a.length);
+  for(let i=0;i<a.length;i++)bytes[i]=clamp(127.5+a[i]*28,0,255);
+  return bytes
 }
 export function slopes(data=gradient()){
   const n=256;

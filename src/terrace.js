@@ -13,6 +13,7 @@ import {furniture,contacts} from './enamel.js';
 import {shorePaving} from './quay.js';
 import * as T from 'three';
 import {Batch,release} from './mesh.js';
+import {DistrictBatch} from './district-batch.js';
 import {dist,random,TAU} from './geo.js';
 
 const shades=[0xffba06,0xf4590b,0x15905b];
@@ -164,7 +165,7 @@ export class Terrace{
       if(cell.lod===lod)continue;
       this.park(cell);
       if(!cell.cache[lod]){
-        const m=new Batch();
+        const m=new DistrictBatch();
         for(const s of cell.sets)table(m,this.w,s,lod);
         const node=m.mesh(this.paint,lod<2);node.userData.depth=this.depth;
         cell.cache[lod]=node;this.root.add(node)

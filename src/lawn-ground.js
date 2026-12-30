@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {clamp,closest,contains,TAU} from './geo.js';
 import {waterline} from './waterfront.js';
+import {marinaEdge,wallZ,wallStart,bankEnd} from './marina-grade.js';
 
 // Allen's low planters are part of the residence model and are absent
 // from the garden survey. Mirror the 24-sided rims in landmark-garden.js.
@@ -106,6 +107,16 @@ export function lawnEdges(w,X,Z,size){
     if(contains(p,x,z)||closest(p,x,z,true).dist<=r){
       beds.push(p);add(p,.022,true)
     }
+  }
+  // The marina apron and retaining wall are off the 2 m grid that anchors
+  // grass. Keep the spread off those cells and the wall's tapered end.
+  if(X>=-128&&X< -24&&Z>=-40&&Z<0){
+    const a=-114.4,b=wallStart;
+    add([a,marinaEdge(a)+4.15,b,marinaEdge(b)+4.15],1.42,false);
+    const x=(wallStart+bankEnd)*.5;
+    add([x,marinaEdge(x)+4.15,x,wallZ(x)+.6],2.5,false);
+    add([a,-14,a,-12],1,false);
+    for(const x of [-98.4,-78.9,-70.2,-56.8])add([x,-4,x,0],1.93,false)
   }
   const trees=[];
   for(const [a,b,height] of w.treesGrid.near(x,z,r+18)){

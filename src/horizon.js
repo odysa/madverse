@@ -1,13 +1,13 @@
 import {squareGrade} from './henry.js';
 import * as T from 'three';
-import {clamp,mix,random} from './geo.js';
+import {clamp,mix,random,skylineGrid} from './geo.js';
 import {Batch,shade} from './mesh.js';
 import {common,material} from './light.js';
 
 // scripts/backdrop.py packs two rasters. The first is USGS elevation in
 // metres relative to Mendota. 255 means lake. The second is a signed band
 // derived from actual shoreline polygons on the game's finer two-metre grid.
-const cols=213,rows=225,step=64,left=-8960,top=-10112,water=255;
+const {cols,rows}=skylineGrid,step=64,left=-8960,top=-10112,water=255;
 const offset=cols*rows;
 export const skylineHeights=world=>world.backdrop?.slice(0,offset);
 

@@ -4,11 +4,11 @@
 // shed silhouette. No extra images, scene objects or per-tree textures.
 import * as T from 'three';
 import {makeShoot} from './shoot.js';
-import {clamp} from './geo.js';
+import {clamp} from './math.js';
 
 const bite=x=>Math.round(255*clamp(x));
 
-function project(out,side,layer,specimens,texels){
+function project(out,side,layer,specimens,texels,density){
   const {leaves,wood,scale}=makeShoot(Math.floor(layer/3),layer%3,true);
   const X=scale[0]*side,Y=scale[1]*side,mid=side*.5;
   const start=layer*side*side*4;
@@ -34,7 +34,7 @@ function project(out,side,layer,specimens,texels){
   }
   // Look through each leaf blade in depth order. Old, exposed tips shed
   // unevenly, often leaving an entire run of petioles bare on one side.
-  const density=new Float32Array(side*side);
+  density.fill(0);
   for(const {origin:p,blade,half,normal,tile,kept} of leaves){
     const dx=(blade[0]-p[0])*X,dy=(blade[1]-p[1])*Y;
     const x=mid+p[0]*X,y=p[1]*Y,sx=2*half[0]*X,sy=2*half[1]*Y;
@@ -67,11 +67,15 @@ function project(out,side,layer,specimens,texels){
   }
 }
 
-export function shootField(palette){
-  const {data,width}=palette.image;
+export function shootPixels(data,width){
   const size=width<512?128:256;
   const pixels=new Uint8Array(9*size*size*4);
-  for(let i=0;i<9;i++)project(pixels,size,i,data,width);
+  const density=new Float32Array(size*size);
+  for(let i=0;i<9;i++)project(pixels,size,i,data,width,density);
+  return pixels
+}
+export function shootField({image:{width,data},userData}){
+  const pixels=userData?.shoots??shootPixels(data,width),size=width<512?128:256;
   const field=new T.DataArrayTexture(pixels,size,size,9);
   field.minFilter=T.LinearMipmapLinearFilter;
   field.magFilter=T.LinearFilter;

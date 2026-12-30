@@ -188,7 +188,7 @@ function bench(m,level,slat=0xe5c9ab){
   }
   if(fine)rail(m,[-.72,.213,0],[.72,.213,0],.022)
 }
-function picnic(m){
+export function picnic(m){
   for(const x of [-.62,.62])for(const s of [-1,1]){
     rail(m,[x,-.12,s*.66],[x,.72,s*.212],.063,iron,5);
     rail(m,[x,.375,0],[x,.375,s*.79],.04,iron,5)

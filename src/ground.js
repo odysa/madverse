@@ -15,6 +15,7 @@ import {asphaltBase,asphaltFine,asphaltWear} from './road-surface.js';
 import {clamp,dist,bbox} from './geo.js';
 import {oneWay} from './oneway.js';
 import {fitLandings} from './quay-grade.js';
+import {marinaGround} from './marina-ground.js';
 
 const vert=`
 varying vec3 vP,vN;
@@ -244,12 +245,28 @@ const path=(ctx,pts,s=0)=>{
   if(pts.length<2)return;
   ctx.moveTo(pts[0],pts[1]);for(let i=2;i<pts.length;i+=2)ctx.lineTo(pts[i],pts[i+1]);
 };
-function splat(world,x,z,scale){
+// A detail change retires one mask and shortly needs another at the
+// same resolution. Keep a few idle backing stores for the next tile.
+// A canvas stays exclusive to its texture until the mesh is released.
+// Under 1 MiB of idle RGBA pixels per world. Do not keep the 1028² maps.
+const masks=new WeakMap(),maskLimit=[0,3,8,8];
+function maskPool(world){
+  let pool=masks.get(world);
+  if(!pool)masks.set(world,pool=[[],[],[],[]]);
+  return pool
+}
+function splat(world,x,z,scale,pool){
   // Cartographic polygons and road centerlines are antialiased directly
   // into a local material mask, keeping crosswalks and markings crisp.
-  const c=document.createElement('canvas'),D=128*scale;
-  c.width=c.height=D+4;
-  const ctx=c.getContext('2d');
+  let c=pool.pop();
+  if(!c){
+    c=document.createElement('canvas');
+    c.width=c.height=128*scale+4
+  }
+  // Eclipsemos (#340, #341) traced an Intel Arc context loss to distant
+  // masks. Hint CPU backing for the 36 and 68 px canvases on first use.
+  const ctx=c.getContext('2d',scale<1?{willReadFrequently:true}:undefined);
+  ctx.save();
   ctx.fillStyle='#000';ctx.fillRect(0,0,c.width,c.height);
   ctx.setTransform(scale,0,0,scale,2-scale*x,2-scale*z);
   const areas=world.areasGrid.get(x,z),roads=world.roadsGrid.get(x,z);
@@ -284,7 +301,8 @@ function splat(world,x,z,scale){
         stroke(p,2.62,'#01cffe','butt',[.2,.44]);stroke(p,1.72,'#193000');
         stroke(p,1.45,'#1200ea')
       }
-      if(k===6&&scale>=2&&!(world.southCourt&&p[0]===-662.5&&p[1]===605.8))stroke(p,w,'#812402','butt',[.05,.33]);
+      if(k===6&&scale>=2&&!(world.southCourt&&p[0]===-662.5&&p[1]===605.8)&&
+         !(p[0]===-58&&p[1]===-8.7))stroke(p,w,'#812402','butt',[.05,.33]);
     }
   }
   if(scale>=1)for(const road of roads){
@@ -327,44 +345,74 @@ function splat(world,x,z,scale){
       spot(o.x,o.z,o.r*2+.22,.36)
     }
   }
+  ctx.restore();
   const t=new T.CanvasTexture(c);
   t.flipY=false;t.anisotropy=scale>=4?8:1;t.needsUpdate=true;
   return t
 }
 
 export function terrainGeo(w,x,z,step,scale){
-  const n=128/step,m=n+1;
-  const positions=[],normals=[],uv=[],indices=[];
-  const dto=scale*128+4;
-  const vertex=(i,j,skirt=false)=>{
-    const X=x+i*step,Z=z+j*step;
-    const y=w.altitude(X,Z);
-    positions.push(X,y-(skirt?Math.min(7,step*.65):0),Z);
-    const nx=w.altitude(X-1.5,Z)-w.altitude(X+1.5,Z),
-      nz=w.altitude(X,Z-1.5)-w.altitude(X,Z+1.5);
-    const d=Math.hypot(nx,3,nz);
-    normals.push(nx/d,3/d,nz/d);uv.push((i*step*scale+2)/dto,(j*step*scale+2)/dto);
-  };
+  if(x===-128&&z===-128){
+    const {positions,normals,uv,indices}=marinaGround(w,step,scale);
+    return geometry(positions,normals,uv,indices)
+  }
+  const n=128/step,m=n+1,count=m*(m+4);
+  const dto=scale*128+4,raw=w.regularTerrainTile?.(x,z,step)?w.elevation:null;
+  const pitch=w.cols,base=raw?((z-w.bounds[1])*pitch+x-w.bounds[0])*.5:0;
+  // Most of the lake is submerged at every detail level. A tile with no
+  // positive samples needs neither slope calculations nor geometry storage.
   let above=false;
-  for(let j=0;j<=n;j++)for(let i=0;i<=n;i++){
-    vertex(i,j);
-    if(positions[positions.length-2]>0)above=true;
-    if(i&&j){
-      let k=j*m+i;
-      if(Math.max(positions[3*(k-m-1)+1],positions[3*(k-m)+1],positions[3*(k-1)+1],positions[3*k+1])>0)indices.push(k-m-1,k-1,k-m,k-1,k,k-m)
+  if(raw){
+    for(let j=0;j<=n&&!above;j++){
+      const row=base+j*pitch*step*.5;
+      for(let i=0;i<=n;i++)if(raw[row+i*step*.5]>0){above=true;break}
     }
+    if(!above)return
+  }
+  const positions=new Array(count*3),normals=new Array(count*3),uv=new Array(count*2),indices=[];
+  for(let j=0;j<=n;j++)for(let i=0;i<=n;i++){
+    const X=x+i*step,Z=z+j*step;
+    let y,nx,nz;
+    if(raw){
+      // The four slope probes fall on edges of the 2 m raster. Interpolate
+      // each to 3/4 of the way to the adjacent post and subtract in metres,
+      // in the same order as Campus.survey.
+      const t=base+(j*pitch+i)*step*.5,center=raw[t]*.25;
+      y=.01*raw[t];
+      nx=.01*(center+.75*raw[t-1])-.01*(center+.75*raw[t+1]);
+      nz=.01*(center+.75*raw[t-pitch])-.01*(center+.75*raw[t+pitch])
+    }else{
+      y=w.altitude(X,Z);
+      nx=w.altitude(X-1.5,Z)-w.altitude(X+1.5,Z);
+      nz=w.altitude(X,Z-1.5)-w.altitude(X,Z+1.5)
+    }
+    const k=j*m+i,p=k*3,d=Math.hypot(nx,3,nz);
+    positions[p]=X;positions[p+1]=y;positions[p+2]=Z;
+    normals[p]=nx/d;normals[p+1]=3/d;normals[p+2]=nz/d;
+    uv[2*k]=(i*step*scale+2)/dto;uv[2*k+1]=(j*step*scale+2)/dto;
+    if(y>0)above=true;
+    if(i&&j&&Math.max(positions[3*(k-m-1)+1],positions[3*(k-m)+1],positions[p-2],y)>0)
+      indices.push(k-m-1,k-1,k-m,k-1,k,k-m)
   }
   if(!above)return;
+  const drop=Math.min(7,step*.65);
   for(let edge=0;edge<4;edge++){
     let prev;
     for(let t=0;t<=n;t++){
-      let i=edge===0||edge===2?t:edge===1?n:0,j=edge===1||edge===3?t:edge===2?n:0;
-      const a=j*m+i,b=positions.length/3;vertex(i,j,true);
+      const i=edge===0||edge===2?t:edge===1?n:0,j=edge===1||edge===3?t:edge===2?n:0;
+      const a=j*m+i,b=(m+edge)*m+t;
+      // A skirt duplicates an existing edge, including its normal.
+      positions[3*b]=positions[3*a];positions[3*b+1]=positions[3*a+1]-drop;positions[3*b+2]=positions[3*a+2];
+      normals[3*b]=normals[3*a];normals[3*b+1]=normals[3*a+1];normals[3*b+2]=normals[3*a+2];
+      uv[2*b]=uv[2*a];uv[2*b+1]=uv[2*a+1];
       if(t)indices.push(prev,b-1,a,a,b-1,b);
-      prev=a;
+      prev=a
     }
   }
   fitLandings(w,x,z,step,positions,normals,uv,indices,scale);
+  return geometry(positions,normals,uv,indices)
+}
+function geometry(positions,normals,uv,indices){
   const g=new T.BufferGeometry();
   g.setAttribute('position',new T.Float32BufferAttribute(positions,3));
   g.setAttribute('normal',new T.Float32BufferAttribute(normals,3));
@@ -376,7 +424,7 @@ export function buildGround(w,light,x,z,lod,walk){
   const scale=[8,2,.5,.25][lod],step=[2,4,8,16][lod];
   const g=terrainGeo(w,x,z,step,scale);
   if(!g)return null;
-  const t=splat(w,x,z,scale);
+  const pool=maskPool(w)[lod],t=splat(w,x,z,scale,pool);
   const bank=shoulderField(w.roadsGrid.get(x,z),x,z);
   const extra=bank?{shoulders:{value:bank},tileOrigin:{value:new T.Vector2(x,z)}}:{};
   const defines=bank?{TEMIN:1}:{};
@@ -387,7 +435,14 @@ export function buildGround(w,light,x,z,lod,walk){
   extra.grassMap={value:grassField()};
   if(!lod&&walk){defines.WALK_FIELD=1;Object.assign(extra,walk.u)}
   const shader=material({...light.u,...extra,groundMap:{value:t}},vert,frag,{defines});
-  const m=new T.Mesh(g,shader);m.userData.dispose=()=>{t.dispose();bank?.dispose();shader.dispose()};
+  const m=new T.Mesh(g,shader);
+  m.userData.dispose=()=>{
+    if(!t.image)return;
+    t.dispose();bank?.dispose();shader.dispose();
+    const image=t.image;
+    t.image=null;
+    if(pool.length<maskLimit[lod])pool.push(image)
+  };
   return m
 }
 

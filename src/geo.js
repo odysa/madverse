@@ -10,7 +10,8 @@ import {clearHospital,childrensId} from './childrens-site.js';
 import {selleryPaving} from './district-sellery.js';
 import {courtPaving,courtFloor,courtBlock,courtEntrance} from './white-site.js';
 import {finish,prepareScenery} from './scenery-build.js';
-import {asset} from './game-assets.js';
+import {asset,inflate} from './game-assets.js';
+import {packedHeight,unpackHeight} from './height-pack.js';
 import {francesSidewalks,outdoorDining} from './frances-site.js';
 import {eastStop,eastFrame,backScreen,markShopOverlap} from './street-station.js';
 import {onStateMall} from './state-street.js';
@@ -26,19 +27,17 @@ import {restoreLinks} from './overpasses.js';
 import {crossingTreatment} from './crossings.js';
 import {hillWalks} from './hill-paths.js';
 import {preparePiers,pierLayout,waterfrontHeight,swim,isShore} from './waterfront.js';
+import {marinaWall} from './marina-grade.js';
 import {WaterAccess,berthRadius,paddleRadius} from './water-access.js';
+import {random,clamp} from './math.js';
+export {random,clamp};
 /** Local coordinates are meters east (x) and south (z) of 43.077 N, 89.4 W.
  * Heights are relative to Lake Mendota. Rings are flat [x,z,x,z,…] arrays. */
 export const PI=Math.PI, TAU=PI*2, RAD=PI/180;
-export const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
 export const mix=(a,b,t)=>a+(b-a)*t;
 export const dist=(x,z,X,Z)=>Math.hypot(X-x,Z-z);
 export const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 export const coords=(x,z)=>[43.077-z/111100, -89.4+x/81440];
-export function random(seed) {
-  return () => {let n=seed=(seed+0x6d2b79f5)|0; n=Math.imul(n^n>>>15,1|n);
-    n=(n+Math.imul(n^n>>>7,61|n))^n;return ((n^n>>>14)>>>0)/4294967296};
-}
 export function bbox(p){
   let a=Infinity,b=Infinity,c=-Infinity,d=-Infinity;
   for(let i=0;i<p.length;i+=2){a=Math.min(a,p[i]);b=Math.min(b,p[i+1]);c=Math.max(c,p[i]);d=Math.max(d,p[i+1])}
@@ -88,22 +87,95 @@ export class Grid {
   }
 }
 const empty=[];
-export {file} from './game-assets.js';
+export {file,inflate} from './game-assets.js';
 export function unpack(name,folder='world'){
   return asset(folder+'/'+name+'.gz',inflate)
 }
-export async function inflate(response){
-  const buf=await response.arrayBuffer();
-  if(new Uint8Array(buf)[0]!==31)return buf;
-  return new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
+async function heights(extent){
+  async function check(words,cols){
+    const bounds=await extent;
+    if(!bounds)return words;
+    const [x,z,X,Z]=bounds;
+    const width=(X-x)/2+1;
+    if((cols!==undefined&&cols!==width)||words.length!==width*((Z-z)/2+1))
+      throw Error('The height grid and survey extents differ.');
+    return words
+  }
+  if(!globalThis.MENDOTA_FILES&&globalThis.MENDOTA_ASSETS?.[packedHeight]){
+    try{
+      return await asset(packedHeight,async response=>{
+        const {words,cols}=unpackHeight(await inflate(response));
+        return check(words,cols)
+      })
+    }catch{/* An older host may still have only the original grid. */}
+  }
+  return asset('world/height.gz',async r=>check(new Int16Array(await inflate(r))))
+}
+// scripts/backdrop.py stores a fixed skyline raster followed by one byte
+// per campus sample. Validate before the cached response leaves asset().
+export const skylineGrid={cols:213,rows:225};
+async function backdrop(extent){
+  return asset('world/backdrop.gz',async response=>{
+    const bytes=await inflate(response),bounds=await extent;
+    if(bounds){
+      const [x,z,X,Z]=bounds;
+      if(bytes.byteLength!==skylineGrid.cols*skylineGrid.rows+((X-x)/2+1)*((Z-z)/2+1))
+        throw Error('Invalid Lake Mendota shoreline grid')
+    }
+    return new Uint8Array(bytes)
+  })
 }
 export async function readCampus(){
-  const [pack,raw,backdrop]=await Promise.all([unpack('campus'),unpack('height'),unpack('backdrop')]);
-  return prepareScenery(Campus,JSON.parse(new TextDecoder().decode(pack)),new Int16Array(raw),new Uint8Array(backdrop))
+  const campus=asset('world/campus.gz',async r=>{
+    const data=JSON.parse(new TextDecoder().decode(await inflate(r)));
+    if(!Array.isArray(data?.bounds)||data.bounds.length!==4||!data.bounds.every(Number.isFinite))
+      throw Error('Missing campus bounds');
+    return data
+  });
+  // Keep all downloads parallel. A map failure must not trigger extra
+  // downloads of otherwise healthy height, backdrop or light grids.
+  const extent=campus.then(data=>data.bounds,()=>null);
+  const [data,elevation,shore]=await Promise.all([campus,heights(extent),backdrop(extent)]);
+  return prepareScenery(Campus,data,elevation,shore)
 }
+// District workers receive the assembled terrain and street grids. Share
+// these queries without shipping the campus builder or its source data.
+export class CampusSurface {
+  altitude(x,z){
+    if(this.east&&x>terrain.west&&x<=terrain.east&&z>=terrain.north&&z<=terrain.south)
+      return henryHeight(this.henryField,x,z);
+    const y=this.survey(x,z);
+    if(x> -309&&x< -295&&z>177&&z<197)return summitGrade(x,z,y);
+    return x>=-120&&x<=144&&z>=-40&&z<=60?waterfrontHeight(x,z,y):y;
+  }
+  survey(x,z){
+    const [a,b,c,d]=this.bounds;
+    const u=(clamp(x,a,c-.01)-a)*.5,v=(clamp(z,b,d-.01)-b)*.5;
+    const i=u|0,j=v|0,f=u-i,g=v-j,w=this.cols,n=j*w+i,y=this.elevation;
+    // The same diagonal as the triangulated ground.
+    return .01*(f+g<=1?y[n]*(1-f-g)+y[n+1]*f+y[n+w]*g:
+      y[n+w+1]*(f+g-1)+y[n+1]*(1-g)+y[n+w]*(1-f));
+  }
+  deck(x,z){
+    for(const o of this.piersGrid.get(x,z))if(inPolygon(o,x,z))return o===this.swimPier?swim.level:.86;
+    return 0;
+  }
+  floor(x,z){
+    const y=this.altitude(x,z);
+    if(x> -1127&&x< -1096&&z>23&&z<36)return bridgeFloor(x,z,y);
+    if(x> -1121&&x< -1097&&z> -29&&z<13)return gardenFloor(x,z,y);
+    if(x> -115&&x< -108&&z>44&&z<55)return courtFloor(x,z,y);
+    if(x> -1790&&x< -1726&&z> -106&&z<178)return creekLevel(x,z,y);
+    return unionFloor(x,z,driveFloor(x,z,Math.max(y,this.deck(x,z))));
+  }
+  roadway(x,z){
+    for(const r of this.street.get(x,z))if(r[0]!==5&&closest(r[4],x,z).dist<=r[1]*.5+.06)return r;
+  }
+}
+
 const FOOTHOLD=.03;
-export class Campus {
-  constructor(data,elevation,backdrop=null){finish(this.assemble(data,elevation,backdrop))}
+export class Campus extends CampusSurface {
+  constructor(data,elevation,backdrop=null){super();finish(this.assemble(data,elevation,backdrop))}
   *assemble(data,elevation,backdrop=null){
     this.backdrop=backdrop;
     Object.assign(this,data);
@@ -117,6 +189,10 @@ export class Campus {
     // before indexing the tree for walking, shadows and reflections.
     const pyle=this.trees.find(t=>t[0]===165&&t[1]===110&&t[2]===15.2);
     if(pyle){pyle[0]=168.8;pyle[1]=112}
+    // The centre of this crown was on the marina retaining wall. Keep
+    // its trunk on the upper bank and out of both levels of the walk.
+    const marina=this.trees.find(t=>t[0]===-40&&t[1]===-6&&t[2]===11.6);
+    if(marina)marina[1]=-4.85;
     // UW Housing's 2024 entrance view places a small evergreen by
     // the Waters mailbox. Keep the eastern ramp clear of the crown.
     const waters=this.trees.find(t=>t[0]===-559&&t[1]===42&&t[2]===5.5);
@@ -294,32 +370,18 @@ export class Campus {
     this.piersGrid=new Grid();
     for(const p of this.piers)this.piersGrid.extent(p,p[0],2);
   }
-  altitude(x,z){
-    if(this.east&&x>terrain.west&&x<=terrain.east&&z>=terrain.north&&z<=terrain.south)
-      return henryHeight(this.henryField,x,z);
-    const y=this.survey(x,z);
-    if(x> -309&&x< -295&&z>177&&z<197)return summitGrade(x,z,y);
-    return x>=-42&&x<=144&&z>=-20&&z<=60?waterfrontHeight(x,z,y):y;
-  }
-  survey(x,z){
+  // The terrain renderer samples whole 2 m survey posts and the slopes
+  // 1.5 m to either side. Clamped edges, the Henry extension, the summit
+  // and the waterfront instead require the full altitude function below.
+  regularTerrainTile(x,z,step){
     const [a,b,c,d]=this.bounds;
-    const u=(clamp(x,a,c-.01)-a)*.5,v=(clamp(z,b,d-.01)-b)*.5;
-    const i=u|0,j=v|0,f=u-i,g=v-j,w=this.cols,n=j*w+i,y=this.elevation;
-    // The same diagonal as the triangulated ground.
-    return .01*(f+g<=1?y[n]*(1-f-g)+y[n+1]*f+y[n+w]*g:
-      y[n+w+1]*(f+g-1)+y[n+1]*(1-g)+y[n+w]*(1-f));
-  }
-  deck(x,z){
-    for(const o of this.piersGrid.get(x,z))if(inPolygon(o,x,z))return o===this.swimPier?swim.level:.86;
-    return 0;
-  }
-  floor(x,z){
-    const y=this.altitude(x,z);
-    if(x> -1127&&x< -1096&&z>23&&z<36)return bridgeFloor(x,z,y);
-    if(x> -1121&&x< -1097&&z> -29&&z<13)return gardenFloor(x,z,y);
-    if(x> -115&&x< -108&&z>44&&z<55)return courtFloor(x,z,y);
-    if(x> -1790&&x< -1726&&z> -106&&z<178)return creekLevel(x,z,y);
-    return unionFloor(x,z,driveFloor(x,z,Math.max(y,this.deck(x,z))));
+    if(this.altitude!==Campus.prototype.altitude||this.survey!==Campus.prototype.survey)return false;
+    if((x-a)%2||(z-b)%2||step%2)return false;
+    if(this.east&&x+130>terrain.west)return false;
+    if(x<a+2||z<b+2||x+130>c||z+130>d)return false;
+    if(x+130> -309&&x-2< -295&&z+130>177&&z-2<197)return false;
+    if(x+130>=-120&&x-2<=144&&z+130>=-40&&z-2<=60)return false;
+    return true
   }
   // A height above the ground, or an absolute top, lets a walker jump onto
   // or over an object. Without either it blocks at every height.
@@ -344,6 +406,7 @@ export class Campus {
     if(x<this.minX||z<this.minZ||z>this.maxZ)return 'boundary';
     if(x>this.maxX&&(!this.east||z<this.east.north||z>this.east.south||x>this.east.east))return 'boundary';
     if(this.floor(x,z)<.14)return 'lake';
+    if(x> -116&&x< -26&&z> -36&&z< -2&&marinaWall(x,z,r))return 'wall';
     if(unionWall(x,z,r)||x> -116&&x< -97&&z>37&&z<56&&courtBlock(x,z,r))return 'wall';
     for(const o of this.solid.get(x,z)){
       if(o.type==='swimObject'&&!this.summerPiers)continue;
@@ -374,9 +437,6 @@ export class Campus {
   }
   findLand(x,z,r=.46){
     return this.waterways?.transfer(x,z,false,r)??null
-  }
-  roadway(x,z){
-    for(const r of this.street.get(x,z))if(r[0]!==5&&closest(r[4],x,z).dist<=r[1]*.5+.06)return r;
   }
   onLawn(x,z){
     if(onStateMall(x,z)||isShore(x,z)||this.altitude(x,z)<.42||this.roadway(x,z)||this.collide(x,z,.06))return false;

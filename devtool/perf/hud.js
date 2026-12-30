@@ -291,7 +291,7 @@ export class PerfHUD{
   }
 
   updateText(now){
-    const p=this.probe,rt=p.runtime,els=this.els;
+    const p=this.probe,rt=p.runtime,rays=p.sceneRays,els=this.els;
     if(!els)return;
     const pacing=p.pacingStats();
     const fps=Math.round(pacing.fps);
@@ -305,7 +305,7 @@ export class PerfHUD{
     const meta=[
       `${rt.canvas.width}×${rt.canvas.height}`,
       qName,
-      rt.rays?.active?'Ray Tracing On':'Ray Tracing Off',
+      rays?.active?'Ray Tracing On':'Ray Tracing Off',
       rt.software?'Software GPU':null,
     ].filter(Boolean);
     els.meta.textContent=meta.join(' · ');
@@ -381,13 +381,13 @@ export class PerfHUD{
         ?`${st.buildings} bldg · ${st.trees} tree · ${st.ground} ground (${st.pendingJobs} queued)`
         :(rt.interior?'Indoors':'—');
 
-      const rs=rt.rays?.stats;
-      if(rt.rays?.active&&rs){
+      const rs=rays?.stats;
+      if(rays?.active&&rs){
         const limit=[24000,51000,86000][rt.compact?0:rt.q];
         const triCount=rs.triangles??rs.tris??rs.count??0;
         els.bvh.textContent=`${fmtCount(triCount)}/${fmtCount(limit)} tris · ${fmtBytes(rs.textureBytes||0)}`;
       }else{
-        els.bvh.textContent=rt.rays?.enabled?'Warming…':'Off';
+        els.bvh.textContent=rays?.enabled?'Warming…':'Off';
       }
 
       const cStats=p.compile;

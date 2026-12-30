@@ -3,9 +3,9 @@ import {followSun} from './light-grid.js';
 import {writeBlocker,readBlocker} from './penumbra.js';
 import {physicallyBased} from './surface.js';
 import {closeSurface} from './closeup.js';
-import {loadLighting,radiance} from './irradiance.js';
+import {loadLighting,readLighting,radiance} from './irradiance.js';
 import {DistantShadow} from './distant-shadow.js';
-import {clamp,unpack} from './geo.js';
+import {clamp} from './geo.js';
 import {webp} from './game-assets.js';
 import {loadSheets} from './texture-loader.js';
 
@@ -30,6 +30,7 @@ export async function loadPalette(compact=false,afternoon=false,worker=null,colo
   const palette=layers(sheets.pixels,side,76);
   const skies=new T.Texture(sky);skies.wrapS=T.RepeatWrapping;skies.needsUpdate=true;
   palette.userData={compact,afternoon,skies,threaded:sheets.threaded};
+  if(sheets.shoots)Object.assign(palette.userData,{shoots:sheets.shoots,tissue:sheets.tissue});
   if(!colorsOnly)Object.assign(palette.userData,surfaceLayers(side,sheets));
   return palette
 }
@@ -358,7 +359,7 @@ export class Light {
     if(!this.states[slot]){
       const [env,illumination,atlas]=await Promise.all([
         getImage(afternoon?'afternoon':'daylight',this.compact),
-        unpack(afternoon?'afternoon':'light'),
+        readLighting(this.world,afternoon),
         getImage(afternoon?'treeline-late':'treeline',this.compact)
       ]);
       const sky=new T.Texture(env);sky.wrapS=T.RepeatWrapping;

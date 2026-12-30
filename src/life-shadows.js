@@ -194,6 +194,8 @@ function shoreGrid(near,far,start,columns,profile){
 export class Footprints{
   constructor(scene,light){
     this.values=new Float32Array(width*rows*4);
+    // Projected joints live only until this actor's shadow has been written.
+    this.points=[];
     this.texture=new T.DataTexture(this.values,width,rows,T.RGBAFormat,T.FloatType);
     this.texture.needsUpdate=true;
     this.tables=new TableContacts(scene,light,this.texture);
@@ -248,8 +250,10 @@ export class Footprints{
     const angle=steps?steps.angle:late*Math.atan2(v,u),cs=Math.cos(angle),sn=Math.sin(angle);
     let x0=0,x1=0,z0=0,z1=0;
     const row=this.count*width*4;
+    let next=0;
     const point=(bone,h=0,b=0,project=true)=>{
-      const p=new T.Vector3(0,h,b).applyMatrix4(bone).applyMatrix4(mesh.matrix);
+      const p=this.points[next++]??=new T.Vector3();
+      p.set(0,h,b).applyMatrix4(bone).applyMatrix4(mesh.matrix);
       if(project){
         let amt=(p.y-y-grade*((p.x-x)*dx+(p.z-z)*dz))*k;
         if(conform){

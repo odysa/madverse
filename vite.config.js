@@ -1,10 +1,11 @@
 import {defineConfig} from 'vite';
 import {visitorAssets} from './scripts/visitor-packs.mjs';
+import {startupAssets} from './scripts/startup-assets.mjs';
 import {perfDevtoolPlugin} from './devtool/perf/vite-plugin.mjs';
 
 export default defineConfig({
   base:'./',
-  plugins:[visitorAssets(),perfDevtoolPlugin()],
+  plugins:[visitorAssets(),startupAssets(),perfDevtoolPlugin()],
   build:{
     // A player can cross the lake while a new release removes old chunk
     // URLs. Keep room and serving code with the running client. Their

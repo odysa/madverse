@@ -17,7 +17,7 @@ function branchGeometry(species,variant){
   // The projection leaves a margin below the stem. Live geometry joins
   // the supporting wood directly, with no gap at the first knuckle.
   wood[0].p=[0,0,0];
-  const b=new Batch(),hinges=[];
+  const b=new Batch(),hinges=[],depth=1.49;
   for(const {p,q,radius:r} of wood){
     const a=unit(cross(vec(p,q),[0,0,1]));
     const c=[.268,.178,.096],n=[.1,.53,.8];
@@ -50,11 +50,14 @@ function branchGeometry(species,variant){
       const offset=cup*fold*edge+turn*x*t+4*bow*t*(1-t)+droop*t*t;
       const slope=cup*(.55*Math.sign(x)+.9*x)*edge+turn*t;
       const tip=.449*cup*fold+turn*x+4*bow*(1-2*t)+2*droop*t;
-      const n=unit(plus(plus(normal,side,-slope/arm),along,-tip/length));
+      const n=plus(plus(normal,side,-slope/arm),along,-tip/length);
+      // The shader handles the instance matrix. Compensate here for
+      // the nonuniform stretch baked into the paired blade below.
+      if(paired){n[0]/=scale[0];n[1]/=scale[1];n[2]/=depth}
       const o=plus(plus(origin,axis,v),half,2*u-1);
       const pos=plus(o,normal,offset);
       hinges.push(...p);
-      b.v(pos,n,color,u,v,tile)
+      b.v(pos,unit(n),color,u,v,tile)
     };
     dot(u0,0);dot(1,0);dot(1,1);dot(.5,1);dot(0,1);dot(0,0);
     dot(u0+(.5-u0)*mid,mid);
@@ -66,7 +69,7 @@ function branchGeometry(species,variant){
     for(let i=0;i<b.tile.length;i++){
       b.tile[i]+=short(variant)?.375:.25;
       for(const points of [b.pos,hinges]){
-        points[i*3]*=scale[0];points[i*3+1]*=scale[1];points[i*3+2]*=1.49
+        points[i*3]*=scale[0];points[i*3+1]*=scale[1];points[i*3+2]*=depth
       }
     }
   }
@@ -150,7 +153,7 @@ export function enrollLaterals(crown,tips,first,ground){
     if(code>60.5&&code<69.5&&code%1<.125&&pos[k+1]-ground<15.3){
       const variant=6+(Math.floor(code)-61)%3;
       for(let j=i;j<i+8;j++)tile[j]=code+.25-.015625;
-      tips.push({variant,offset:i,root:pos.slice(k,k+3),shade:col.slice(k,k+3)})
+      tips.push({variant,offset:i,root:[pos[k],pos[k+1],pos[k+2]],shade:[col[k],col[k+1],col[k+2]]})
     }
     i+=8
   }

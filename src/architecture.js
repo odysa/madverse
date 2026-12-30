@@ -9,7 +9,8 @@ import {loftsId} from './art-lofts-site.js';
 import {artLofts} from './district-art-lofts.js';
 import {educationId} from './education-site.js';
 import {educationalSciences} from './district-education.js';
-import {Batch,shade} from './mesh.js';
+import {shade} from './mesh.js';
+import {DistrictBatch} from './district-batch.js';
 import {facadeMesh,CUT_STONE,ENAMEL} from './landmark-surfaces.js';
 import {streetFrontages,streetWindows} from './building-reveals.js';
 import {academicDoors} from './directory-doors.js';
@@ -381,7 +382,7 @@ export function building(m,b,w,lod){
   m.at()
 }
 export function cityBlock(items,w,light,lod){
-  const b=new Batch();
+  const b=new DistrictBatch();
   for(const item of items)building(b,item,w,lod);
   return facadeMesh(b,w,light,lod)
 }

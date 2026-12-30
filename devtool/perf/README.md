@@ -13,7 +13,7 @@ npx vite build --mode perf
 npx vite preview --mode perf
 ```
 
-Run `npm run build` again before packaging or publishing. A profiling build includes the diagnostic code.
+Run `npm run build` again before packaging or publishing. The standalone packager rejects profiling builds.
 
 ## Inspect a frame
 
@@ -37,7 +37,9 @@ node devtool/perf/analyze.mjs --help
 
 The default warmup is 1.5 seconds and the default capture is 3.5 seconds. The analyzer waits for at least two rendered frames on slow devices and reports the actual duration. `--walk` holds **W** in the chosen travel mode. `--pan` holds **E**. Use `--hud` to include the cost of drawing the overlay.
 
-Check the final effective quality, ray-tracing state, device and GPU sample count before comparing runs. Software rendering and adaptive quality can change the result substantially. Upload sizes are estimates and spike labels are diagnostic hints.
+Check the final effective quality, ray-tracing state, device and GPU sample count before comparing runs. Indoor scenes use baked lighting, so the profiler reports ray tracing as off indoors. Software rendering and adaptive quality can change the result substantially.
+
+Upload estimates cover buffers and 2D textures during measured frames. They exclude texture arrays and uploads before the first measured frame. Spike labels are diagnostic hints.
 
 ## Save local spikes
 

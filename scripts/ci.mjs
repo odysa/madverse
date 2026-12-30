@@ -23,6 +23,9 @@ const suites={
   layout:{node:'launch-touch',browser:'madverse launch-pad-dom indoor-layout vehicle-layout sailing-layout flamingo-layout two-tabs'},
   directory:{browser:'directory-ui'},
   entry:{node:'asset-recovery',browser:'release-recovery madverse'},
+  assets:{node:'height-pack atlas-pixels'},
+  shore:{node:'marina terrain-stream terrace-cache lake-audit'},
+  lawn:{node:'lawn-ground'},
   campus:{node:'arrival arrival-worker multipart roof-coverage horizon quay terrace-level terrace-botany terrace-sculpture landmarks stair-walk armory-exterior armory-shadow armory-ray ray-budget landmark-shadow jump drone',
     browser:'ray-shaders facade-fallback auto-quality'},
   point:{node:'progress-point'},
@@ -35,9 +38,11 @@ const suites={
   visitors:{node:'human-gait visitor-arrival visitor-wardrobe visitor-cast visitor-attention visitor-accessories visitor-reflections visitor-lens world-avatars characters',
     browser:'visitor-grip'}
 };
-// Keep the map directory and opt-in developer HUD out of broad client sweeps.
-const client=Object.keys(suites).filter(name=>name!=='directory'&&name!=='perf').join(' ');
-const full='world film portable directory perf '+client;
+// These checks have narrow inputs. Include them in full verification only
+// or when their own rules match.
+const focused=['directory','perf','lawn'];
+const client=Object.keys(suites).filter(name=>!focused.includes(name)).join(' ');
+const full='world film portable '+focused.join(' ')+' '+client;
 
 // First matching rule per path. Unclassified files (including new CI or
 // configuration) run everything. A mixed PR gets the union, never just one.
@@ -63,7 +68,9 @@ const rules=[
   [/^src\/(room-|friend-room\.)/, 'rooms'],
   [/^(scripts\/(package|standalone)\.mjs|tests\/portable\.mjs|public\/credits\.txt)$/, 'portable'],
   [/^index\.html$/, 'film portable '+client],
-  [/^(package(-lock)?\.json|vite\.config\.js|src\/(main|runtime|game-assets|texture-loader|[^/]+-worker)\.js|scripts\/visitor-packs\.mjs)$/, 'portable '+client],
+  [/^tests\/streaming\.mjs$/, 'campus foliage assets entry'],
+  [/^(scripts\/startup-assets\.mjs|src\/(height-pack|atlas-pixels)\.js|tests\/(startup-cache|texture-upload)\.mjs)$/, 'portable assets entry'],
+  [/^(package(-lock)?\.json|vite\.config\.js|src\/(main|runtime|math|game-assets|texture-loader|[^/]+-worker)\.js|scripts\/visitor-packs\.mjs)$/, 'portable '+client],
   [/^src\/shader-warmup\.js$/, 'shaders optics'],
   [/^src\/activities\.js$/, 'portable entry layout flock'],
   [/^public\/art\/activities\/fieldgoal\.webp$/, 'portable fieldgoal'],
@@ -72,33 +79,41 @@ const rules=[
   [/^public\/art\/activities\/flock\.webp$/, 'portable flock'],
   [/^src\/flamingo[.-]/, 'flock'],
   [/^public\/(art\/characters\/|world\/visitors\.gz$)/, 'portable visitors rooms'],
+  [/^public\/world\/(campus|height|backdrop)\.gz$/, 'portable lawn '+client],
   [/^public\//, 'portable '+client],
-  [/^src\/(geo|player|interface|stream|people|light|mesh|surface|frame-gate)\.js$/, client],
+  [/^src\/geo\.js$/, 'lawn '+client],
+  [/^src\/(player|interface|stream|people|light|mesh|surface|frame-gate)\.js$/, client],
   [/^src\/(places|destinations|teaching-data|dining|indoor-sites|rathskeller-plan)\.js$/, 'film indoors travel rooms layout'],
   [/^(scripts\/(activities|menu-guide)\.mjs|tests\/(seasons|share)\.mjs)$/, 'entry travel layout'],
   [/^(scripts\/portraits\.mjs|tests\/friends-)/, 'rooms visitors'],
   [/^src\/character/, 'rooms travel rides visitors layout'],
   [/^src\/(travel-speeds|bicycle|recumbent|commuter|cockpit-|ride-icons)/, 'travel rides'],
-  [/^src\/(kayak|lake\.)/, 'travel rides lake shaders'],
+  [/^src\/lake\./, 'travel rides lake shaders shore'],
+  [/^src\/kayak/, 'travel rides lake shaders'],
   [/^src\/guide\./, 'travel flock'],
   [/^src\/atlas/, 'travel layout flock directory'],
   [/^src\/(drone|wayfinding)/, 'travel layout'],
   [/^src\/pool[.-]/, 'pool indoors'],
+  [/^src\/waterfront\.js$/, 'lake travel layout lawn'],
   [/^src\/(sailing|regatta|fishing|water-|waterfront|paddle-|mendota-|ripples|shallows|creek|audio\.)/, 'lake travel layout'],
   [/^src\/indoor-visitors\.js$/, 'indoors layout rooms'],
   [/^src\/(indoor|college-|redgym|rathskeller|snack|servings|counters|directory-)/, 'indoors layout'],
   [/^src\/life-(enamel|traffic-surface)\.js$/, 'roads shaders'],
-  [/^(src\/(road|oneway|stops|signals|life-traffic|crossings)|scripts\/(oneway|stops)\.mjs)/, 'roads'],
+  [/^(src\/(road|oneway|stops|signals|life-traffic|crossings)|scripts\/(oneway|stops)\.mjs|scripts\/crossings\.py$)/, 'roads'],
   [/^src\/(progress-point|progress-overlook)\.js$/, 'point campus travel'],
   [/^src\/(alumni-steps|terrace-steps)\.js$/, 'alumni campus travel'],
   [/^src\/(landmark-floor|terrace)\.js$/, 'alumni campus'],
   [/^src\/overpasses\.js$/, 'point roads campus travel'],
   [/^src\/campus-surfaces\.js$/, 'alumni roads campus travel'],
-  [/^src\/(ground\.|street\.|henry|district-|walk-|park-bridge|hill-paths|ramp|trail)/, 'roads campus travel'],
+  [/^src\/marina-(grade|ground)\.js$/, 'shore campus travel lawn'],
+  [/^src\/(marina[.-]|quay[.-]|terrace-seats\.)/, 'shore campus travel'],
+  [/^src\/ground\./, 'shore roads campus travel lawn'],
+  [/^src\/(street\.|henry|district-|walk-|park-bridge|hill-paths|ramp|trail)/, 'roads campus travel'],
   [/^src\/life-shadows\.js$/, 'roads visitors rooms'],
   [/^src\/(life[.-]|visitor-)|^scripts\/visitor-/, 'visitors rooms'],
+  [/^src\/(lawn-ground|meadow|fescue|landscape)\.js$/, 'foliage lawn'],
   [/^src\/(arbor|botany|foliage|leaf-|tree|twig-|grass-|lawn-|meadow|fescue|near-canopy|shoot\.|petiole|scaffolds|woodbine|woodland|landscape|groves|understory)/, 'foliage'],
-  [/^src\/ray-world\.js$/, 'campus foliage visitors optics rayCover'],
+  [/^src\/ray-(world|light|people)\.js$/, 'campus foliage visitors optics rayCover'],
   [/^src\/(ray-|light-|optics|temporal|irradiance|penumbra|distant-shadow|local-light|aperture|weather|closeup)/, 'campus foliage visitors optics'],
   [/^src\/(ground-view|stamp|wildlife)/, 'foliage'],
   [/^src\/(architect|armory-|arrival-|building-|landmark|hall-steps|dead-end|terrace|quay|library-|portico-|horizon|porter-|union-|street-|monuments|shop-windows)/, 'campus'],

@@ -15,12 +15,60 @@ function walk(x,z,y){
   assert.equal(w.deck(x,z),y,'missing deck at '+x+', '+z);
   assert.equal(w.collide(x,z,.36),null,'blocked walk at '+x+', '+z)
 }
+function checkFittings(lake,summer){
+  const decks=lake.pierModels.filter(o=>o.name==='Cedar landing'||o.name==='Tong Family Marina dock');
+  const hardware=lake.pierModels.filter(o=>o.name==='Pier hardware');
+  const parts=[...decks,...hardware,lake.group.getObjectByName('Goodspeed rails and safety equipment')];
+  const vertices=parts.reduce((n,o)=>n+o.geometry.attributes.position.count,0);
+  const triangles=meshes=>meshes.reduce((n,o)=>n+o.geometry.index.count/3,0);
+  assert.equal(parts.length,65,'new draw for dock hardware');
+  assert(vertices<=(summer?85000:78000),'pier fittings exceeded their vertex budget');
+  assert(triangles(decks)<=21942,'extra triangles in the distant pier pass');
+  assert(triangles(parts)<=(summer?88964:81448),'pier detail exceeded the original triangle count');
+  // The short west dock has a crowned guide next to an open two-leg cleat.
+  const ray=new T.Raycaster(new T.Vector3(),new T.Vector3(0,-1,0));
+  // A former guide on the end face poked through the granite landing.
+  ray.ray.origin.set(-23.74218,1.3,-11.24121);
+  assert.equal(ray.intersectObjects(decks,false).length,0,'guide in the granite landing');
+  // The boards on the long walk and the attached finger have the same
+  // finish. The short dock on the east end is still cedar.
+  for(const [x,z,tile] of [[-45,-18,-6],[-72.4,-50,-6],[-24,-13,-9]]){
+    ray.ray.origin.set(x,1.3,z);
+    const hit=ray.intersectObjects(decks,false)[0];
+    assert(hit,'missing landing at '+[x,z]);
+    assert.equal(hit.object.geometry.attributes.tile.getX(hit.face.a),tile,'dock finish at '+[x,z])
+  }
+  const above=(parts,x,z)=>{
+    ray.ray.origin.set(x,1.3,z);
+    return ray.intersectObjects(parts,false)[0].point.y
+  };
+  const X=-25.0361,Z=-12.53336;
+  const top=above(decks,X,Z),rim=above(decks,X+.073,Z);
+  assert(Math.abs(top-1.157)<.001&&top>rim+.006,'missing crown on guide cap');
+  const x=-24.76267,z=-12.94853,u=-.20819,v=.97809;
+  const base=above(decks,x,z);
+  assert(Math.abs(base-.8652)<.001);
+  assert(above(hardware,x,z)-base>.085,'gap between the cleat horns');
+  ray.ray.direction.set(-v,0,u).normalize();
+  ray.far=.11;
+  for(const d of [-.044,0,.044]){
+    ray.ray.origin.set(x+d*u+.055*v,base+.044,z+d*v-.055*u);
+    assert.equal(ray.intersectObjects(hardware,false).length>0,d!==0,'cleat legs or opening')
+  }
+}
 function checkAccess(lake,summer){
   walk(147.8,-36.8,.86);
   for(let i=0;i<79;i++)walk(144.53+i*.0134,-.91-i*.5,.86);
   const station=lake.group.getObjectByName('Terrace swim stations');
   assert.equal(!!station,summer);
   if(summer){
+    // Sample just off the center of each handrail on the west ladder.
+    // Stop above the tube axis so a gap at the bend cannot hit the far wall.
+    for(const s of [-1,1]){
+      const [x,z]=swim.point(-swim.half-.043,30.38+s*.297+.004);
+      const ray=new T.Raycaster(new T.Vector3(x,swim.level+.95,z),new T.Vector3(0,-1,0),0,.07);
+      assert.ok(ray.intersectObject(station,false).length,'gap in swim ladder bend')
+    }
     for(let i=0;i<82;i++)walk(...swim.point(0,.15+i*.5),swim.level);
     for(let i=1;i<=25;i++)walk(...swim.point(i*.5,39),swim.level);
     assert.equal(w.collide(...swim.point(2.14,36.94),.25),'swimObject');
@@ -74,6 +122,7 @@ for(const summer of [false,true,false]){
   const start=performance.now(),lake=new Lake(scene,w,light),ms=performance.now()-start;
   const stats={},objects=new Set();
   checkAccess(lake,summer);
+  checkFittings(lake,summer);
   checkRoutes(lake);
   const camera=new T.PerspectiveCamera();
   camera.position.set(147.8,2.5,-36.8);

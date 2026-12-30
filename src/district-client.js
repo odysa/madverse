@@ -25,11 +25,11 @@ export class DistrictQueue {
   }
   // Run once before the first streaming plan. Errors take the normal
   // synchronous path and the live scene still gets all three textures.
-  prepareLake(world,compact,arrival){
+  prepareLake(world,compact,arrival,quality){
     if(!this.worker||this.busy||this.lake||this.arrival||this.todo.size)return;
     if(arrival&&!compact){
       this.arrival=new Map();
-      for(const job of arrivalBlocks(world,arrival)){
+      for(const job of arrivalBlocks(world,arrival,quality)){
         this.arrival.set(job.id,job);
         this.todo.add(job)
       }
@@ -48,7 +48,7 @@ export class DistrictQueue {
     this.todo.clear();
     if(!this.worker)return;
     for(const j of jobs){
-      if(j.lod>=2||(j.kind!=='t'&&j.kind!=='b')||'packet' in j)continue;
+      if((j.kind!=='t'&&j.kind!=='b')||'packet' in j)continue;
       const predicted=arrival?.get(j.id);
       if(predicted&&predicted.lod===j.lod&&predicted.items===j.items){
         if(this.ready.has(predicted)){
@@ -59,7 +59,9 @@ export class DistrictQueue {
         // Hand off that exact reply, even if the starting point shifted.
         if(this.busy===predicted)this.busy=j
       }
-      this.todo.add(j)
+      // Reuse even the in-flight skyline block, but never start a new
+      // distant block on the worker while nearby districts are waiting.
+      if(j.lod<2||this.busy===j)this.todo.add(j)
     }
     for(const j of this.ready.keys())if(!this.todo.has(j))this.ready.delete(j);
     this.pump()

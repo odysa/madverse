@@ -77,6 +77,53 @@ test('the far shore and skyline run their own check',()=>{
   includes(select(['src/horizon.js']).node,'horizon landmarks')
 });
 
+test('startup data and waterfront changes stay on the client',()=>{
+  const stream=select(['tests/streaming.mjs']);
+  includes(stream.node,'atlas-pixels asset-recovery');
+  includes(stream.browser,'release-recovery facade-fallback leaf-lighting');
+  assert.ok(!stream.world&&!stream.film&&!stream.portable);
+  for(const file of ['src/atlas-pixels.js','scripts/startup-assets.mjs','src/height-pack.js']){
+    const plan=select([file]);
+    includes(plan.node,'height-pack atlas-pixels asset-recovery');
+    includes(plan.browser,'release-recovery');
+    assert.ok(plan.portable&&!plan.world&&!plan.film)
+  }
+  for(const file of ['src/marina-grade.js','src/marina.js','src/quay.js','src/ground.js','src/lake.js','src/terrace-seats.js']){
+    const plan=select([file]);
+    includes(plan.node,'marina terrain-stream lake-audit terrace-cache');
+    assert.ok(!plan.world&&!plan.film)
+  }
+});
+
+test('grass contact follows the lawn and shoreline without widening unrelated checks',()=>{
+  for(const file of ['lawn-ground','meadow','fescue','landscape']){
+    const plan=select(['src/'+file+'.js']);
+    includes(plan.node,'lawn-ground tree-view street-canopy');
+    includes(plan.browser,'leaf-lighting ray-shaders')
+  }
+  for(const file of ['marina-grade','marina-ground','ground']){
+    const plan=select(['src/'+file+'.js']);
+    includes(plan.node,'lawn-ground marina terrain-stream');
+    assert.ok(!plan.world&&!plan.film&&!plan.portable)
+  }
+  for(const file of ['src/geo.js','src/waterfront.js','public/world/height.gz'])
+    includes(select([file]).node,'lawn-ground');
+  for(const file of ['src/foliage.js','src/quay.js','src/stream.js','src/lake.js'])
+    assert.ok(!select([file]).node.split(' ').includes('lawn-ground'),file);
+  assert.deepEqual(select(['tests/lawn-ground.mjs']),{...none,node:'lawn-ground'})
+});
+
+test('ray field rebuilds, motion and lighting share the worker history check',()=>{
+  for(const file of ['world','light','people','worker']){
+    const plan=select(['src/ray-'+file+'.js']);
+    includes(plan.browser,'ray-cover optics ray-shaders');
+    includes(plan.node,'ray-budget')
+  }
+  const files=['src/ray-world.js','src/ray-light.js','tests/ray-cover.mjs'];
+  assert.equal(select(files).browser.split(' ').filter(name=>name==='ray-cover').length,1);
+  assert.ok(!select(['src/optics.js']).browser.split(' ').includes('ray-cover'))
+});
+
 test('the flock, map and HUD run the relevant hunt checks',()=>{
   for(const path of ['src/flamingo-model.js','src/flamingo.css','src/atlas.js','tests/flamingo-live.mjs']){
     const plan=select([path]);

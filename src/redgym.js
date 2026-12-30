@@ -176,7 +176,7 @@ export async function createRedGym({scene,renderer,compact=false,afternoon,light
     checkSheets(room,textures);
     const materials=roomMaterials(room,textures,compact,afternoon??light?.afternoon,light);
     for(const p of room.pages)addPage(hall,p,materials);
-    blooms(T,hall,room.spots);
+    blooms(hall,room.spots);
     await yieldFrame();
     scene.add(root);
     return visit(root,owned,room,materials.uniforms,light)

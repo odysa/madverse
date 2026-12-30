@@ -6,6 +6,7 @@ import * as T from 'three';
 import {Campus,random,closest,contains} from '../src/geo.js';
 import {PLACES} from '../src/places.js';
 import {meadow} from '../src/meadow.js';
+import {terrainGeo} from '../src/ground.js';
 import {LawnGround} from '../src/lawn-ground.js';
 import {Landscape} from '../src/landscape.js';
 const load=name=>gunzipSync(readFileSync(new URL('../public/world/'+name+'.gz',import.meta.url)));
@@ -28,9 +29,9 @@ function sample(x,z){
     (1-g)*y[n+1]+(1-f)*y[n+2]+(f+g-1)*y[n+3]
 }
 function drawn(x,z){
-  // The Terrace has a continuous player floor, but adjacent ground is
-  // still built from grade samples at mesh corners, including at x=-24.
-  if(x< -26||x>146||z< -22||z>62)return w.altitude(x,z);
+  // The expanded marina grade also supplies the 2 m root grid. Include
+  // an extra cell on each side for samples just outside the custom grade.
+  if(x< -122||x>146||z< -42||z>62)return w.altitude(x,z);
   const a=Math.floor(x/2)*2,b=Math.floor(z/2)*2,f=(x-a)*.5,g=(z-b)*.5;
   return f+g<=1?w.altitude(a,b)*(1-f-g)+w.altitude(a+2,b)*f+w.altitude(a,b+2)*g:
     w.altitude(a+2,b+2)*(f+g-1)+w.altitude(a+2,b)*(1-g)+w.altitude(a,b+2)*(1-f)
@@ -135,6 +136,28 @@ for(const key of trail){
   check(field,x,z,true);
   field.dispose()
 }
+// Grass must remain rooted where the actual marina mesh leaves that grid.
+// Probe the apron and the tapered end of the retaining wall at all qualities.
+const bank=new T.Mesh(terrainGeo(w,-128,-128,2,8),material);
+const ray=new T.Raycaster(new T.Vector3(),new T.Vector3(0,-1,0));
+for(const [x,z] of [[-96,-24],[-72,-16],[-76,-16],[-100,-4]])for(const q of [0,1,2]){
+  const field=make(x,z,q);
+  if(x===-76||x===-100)assert(field?.count,'Missing plants beside the wall');
+  if(!field)continue;
+  grade.update(w,x+2,z+2);
+  const {position:p,tile:t}=field.geometry.attributes;
+  for(let i=0;i<field.count;i++){
+    field.getMatrixAt(i,mat);
+    for(let j=0;j<p.count;j++)if(t.getX(j)>0&&p.getY(j)<0){
+      a.fromBufferAttribute(p,j).applyMatrix4(mat);
+      ray.ray.origin.set(a.x,10,a.z);
+      const hit=ray.intersectObject(bank,false)[0];
+      assert(hit&&sample(a.x,a.z)+p.getY(j)<=hit.point.y+.00004,'Floating marina grass')
+    }
+  }
+  field.dispose()
+}
+bank.geometry.dispose();
 // Check the actual planted borders and each of the five custom raised
 // beds at the residence. These lie outside the map pin's inner radius.
 for(const [x,z] of [[-244,164],[-248,160],[-240,164],[-720,40],[-716,44],[-112,148],[-248,224]]){

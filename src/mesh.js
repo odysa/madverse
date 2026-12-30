@@ -2,6 +2,8 @@
  * Shapes share a texture array, even when every surface has a different tile. */
 import * as T from 'three';
 import {PI,TAU} from './geo.js';
+import {vec,cross,unit,plus} from './math.js';
+export {vec,cross,unit,plus};
 const colors=new Map();
 export function rgb(co){
   if(Array.isArray(co))return co;
@@ -11,10 +13,6 @@ export function rgb(co){
   const result=[(n>>16&255)/255,(n>>8&255)/255,(n&255)/255];colors.set(co,result);return result
 }
 export function shade(co,f){return rgb(co).map(c=>c*f)}
-export function vec(a,b){return [b[0]-a[0],b[1]-a[1],b[2]-a[2]]}
-export function cross(a,b){return [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]}
-export function unit(a){const d=Math.hypot(...a)||1;return [a[0]/d,a[1]/d,a[2]/d]}
-export function plus(a,b,f=1){return [a[0]+b[0]*f,a[1]+b[1]*f,a[2]+b[2]*f]}
 // Compute the face normal directly. City blocks contain thousands of
 // wall panels and do not need separate temporary edge and cross vectors.
 function faceNormal(a,b,d){
@@ -25,8 +23,9 @@ function faceNormal(a,b,d){
   return [u/len,v/len,w/len]
 }
 export class Batch{
-  constructor(){
-    this.pos=[];this.ns=[];this.col=[];this.uv=[];this.tile=[];this.idx=[];this.at()
+  constructor(dynamic=true){
+    if(dynamic){this.pos=[];this.ns=[];this.col=[];this.uv=[]}
+    this.tile=[];this.idx=[];this.at()
   }
   at(x=0,y=0,z=0,angle=0){
     this.x=x;this.y=y;this.z=z;this.cos=Math.cos(angle);this.sin=Math.sin(angle);

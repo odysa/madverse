@@ -626,7 +626,7 @@ export class PerfProbe{
     this.lastPrograms=progCount;
 
     const rayGen=this.runtime.rays?.generation||0;
-    const rayUploaded=this.count>0&&rayGen!==this.lastRayGen;
+    const rayUploaded=this.count>0&&!this.runtime.interior&&rayGen!==this.lastRayGen;
     this.lastRayGen=rayGen;
 
     const compileMs=this.compile?.frameMs||0;
@@ -831,7 +831,7 @@ export class PerfProbe{
         effectiveQuality:rt.q,
         scale:Number(rt.scale.toFixed(3)),
         raysSetting:rt.settings.rays||'auto',
-        raysActive:!!rt.rays?.active,
+        raysActive:!!this.sceneRays?.active,
         afternoon:!!rt.settings.afternoon,
         summerPiers:!!rt.settings.summerPiers,
       },
@@ -1035,7 +1035,7 @@ export class PerfProbe{
         tilesBuiltDuringCapture:Array.from(c.streamTiles),
         ...this.streamSummary(),
       },
-      rayBvh:rt.rays?.stats?{...rt.rays.stats,active:rt.rays.active,level:rt.optics?.rayBudget?.level}:null,
+      rayBvh:this.raySummary(),
       memory:{
         geometries:info.memory.geometries,
         textures:info.memory.textures,
@@ -1134,6 +1134,14 @@ export class PerfProbe{
     return out;
   }
 
+  // Rooms use baked light. The outdoor ray worker and its atlas can stay
+  // ready for the return trip without contributing to the indoor frame.
+  get sceneRays(){return this.runtime.interior?null:this.runtime.rays}
+  raySummary(){
+    const rays=this.sceneRays;
+    return rays?.stats?{...rays.stats,active:rays.active,level:this.runtime.optics?.rayBudget?.level}:null;
+  }
+
   environmentInfo(){
     const rt=this.runtime;
     const opt=rt.optics;
@@ -1147,8 +1155,8 @@ export class PerfProbe{
       scale:Number(rt.scale.toFixed(3)),
       msaa:opt?.samples||0,
       fp16:!!opt?.wide,
-      raysActive:!!rt.rays?.active,
-      rayBudgetLevel:opt?.rayBudget?.level??null,
+      raysActive:!!this.sceneRays?.active,
+      rayBudgetLevel:rt.interior?null:opt?.rayBudget?.level??null,
       software:rt.software,
       compact:rt.compact,
       interior:rt.interior?.id||null,
@@ -1322,7 +1330,7 @@ export class PerfProbe{
         recentEvents:cStats?.events.slice(-10)||[],
       },
       streaming:this.streamSummary(),
-      rayBvh:rt.rays?.stats?{...rt.rays.stats,active:rt.rays.active,level:rt.optics?.rayBudget?.level}:null,
+      rayBvh:this.raySummary(),
       memory:{
         geometries:info.memory.geometries,
         textures:info.memory.textures,

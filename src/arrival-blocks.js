@@ -3,6 +3,7 @@ import {dist,clamp,Grid} from './geo.js';
 // The Capitol has its own permanent mesh across the water.
 const indices=new WeakMap();
 export const blockRanges=[115,328];
+export const buildingRadius=q=>q===0?580:q===1?875:1190;
 export function blocksFor(world){
   let index=indices.get(world);
   if(!index){
@@ -38,13 +39,14 @@ export function detailLevel(d,ranges){
   return level
 }
 
-// Prepare only the detailed rings. Distant silhouettes can run in parallel
-// on the main thread while the worker builds the immediate surroundings.
-export function arrivalBlocks(world,{x,z}){
+// A known quality lets the title worker use any remaining budget on the
+// skyline. Keep the detailed rings first regardless of the view direction.
+export function arrivalBlocks(world,{x,z},quality){
   const {blocks}=blocksFor(world),list=[];
-  visitCells(x,z,blocks.step,blockRanges[1],blocks,(i,j,x,z,d,items)=>{
+  const radius=quality===undefined?blockRanges[1]:buildingRadius(quality);
+  visitCells(x,z,blocks.step,radius,blocks,(i,j,x,z,d,items)=>{
     const lod=detailLevel(d,blockRanges);
-    if(lod<2)list.push({id:'b'+i+'_'+j,kind:'b',items,x,z,d,lod})
+    if(lod<2||quality!==undefined)list.push({id:'b'+i+'_'+j,kind:'b',items,x,z,d,lod})
   });
   return list.sort((a,b)=>a.d-b.d)
 }

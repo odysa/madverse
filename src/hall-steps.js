@@ -86,12 +86,29 @@ export const societySteps=[
   })
 ];
 
+// Shadow receivers can make hundreds of height queries per frame. Bucket
+// the small, fixed flights once. Preserve survey order at shared corners
+// and retain the original tests, including for wider collision probes.
+const flights=new Map(),empty=[],padding=1;
+const cell=v=>Math.floor(v/16);
+for(const h of halls){
+  const r=h.r+padding;
+  for(let i=cell(h.X-r);i<=cell(h.X+r);i++)for(let j=cell(h.Z-r);j<=cell(h.Z+r);j++){
+    const k=i+j*65536;
+    if(!flights.has(k))flights.set(k,[]);
+    flights.get(k).push(h)
+  }
+}
+function nearby(x,z){
+  return flights.get(cell(x)+cell(z)*65536)||empty
+}
+
 function height({line},v){
   let i=1;while(i<line.length-1&&v>line[i][0])i++;
   const [a,p]=line[i-1],[b,q]=line[i];
   return p+(q-p)*(v-a)/(b-a)
 }
-export function hallFloor(x,z,ground,list=halls){
+export function hallFloor(x,z,ground,list=nearby(x,z)){
   for(const h of list){
     if(abs(x-h.X)>h.r||abs(z-h.Z)>h.r)continue;
     const X=x-h.x,Z=z-h.z,u=X*h.c+Z*h.s-h.u,v=Z*h.c-X*h.s;
@@ -112,7 +129,7 @@ export function hallFloor(x,z,ground,list=halls){
 }
 
 export function hallWall(x,z,r){
-  for(const h of halls){
+  for(const h of r<=padding?nearby(x,z):halls){
     if(abs(x-h.X)>h.r+r||abs(z-h.Z)>h.r+r)continue;
     const X=x-h.x,Z=z-h.z,u=X*h.c+Z*h.s-h.u,v=Z*h.c-X*h.s;
     for(const [side,from,to,width=.046] of h.solid)

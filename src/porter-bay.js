@@ -104,7 +104,8 @@ function enclosure(m,room){
   const span=(a,b,c,d,near,far,mat=CUT_STONE)=>{
     const p=point(...a),q=point(...b),r=point(...c),s=point(...d);
     m.quad(p,q,r,s,near,mat);
-    m.col.splice(m.col.length-6,6,...shade(far,1),...shade(far,1))
+    const tint=shade(far,1),colors=m.col;
+    for(let i=0;i<6;i++)colors[colors.length-6+i]=tint[i%3]
   };
   // The racks and the pipes on each side shade the polished center aisle.
   const aisle=[-wall,-1.85,-.733,-.339,.339,.733,1.85,wall];

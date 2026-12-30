@@ -2,6 +2,8 @@
 // Crossing midpoints quantized to 5 cm. The generator checks key uniqueness
 // across the whole dataset. Keys are independent of way order and direction.
 import henry from './henry.json' with {type:'json'};
+const styles=/* @__PURE__ */ buildStyles();
+function buildStyles(){
 const styles=new Map(henry.crossings);
 for(const id of [
   -2705642923,-2676414224,-1261636608,-577019849,-550543525,-519348116,-307348816,-304333926,-272876650,-272614768,
@@ -53,6 +55,8 @@ for(const id of [
   2966925163,2998120273,3001921639,3075316668,3086355049,3099151524,3120516427,3141880992,3147917439,3153966215,
   3154621817,3187520637,3188176239,3241403760,3291063479,3292243380,3323307173,3326059942,3338620060,3341925012,
 ])styles.set(id,'no');
+return styles
+}
 export function crossingTreatment(p){
   const key=Math.round((p[0]+p.at(-2))*10)+Math.round((p[1]+p.at(-1))*10)*131072;
   return styles.get(key)||'';

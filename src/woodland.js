@@ -3,7 +3,8 @@ import {writeBlocker} from './penumbra.js';
  * Scanned natural objects keep close surfaces recognizable. One small
  * instanced bucket per LOD/shape replaces per-stone draw calls. */
 import * as T from 'three';
-import {clamp,random,TAU,inPolygon,unpack} from './geo.js';
+import {clamp,random,TAU,inPolygon} from './geo.js';
+import {asset,inflate} from './game-assets.js';
 import {isShore} from './waterfront.js';
 import {material,common,getImage,cutoutMaterial} from './light.js';
 import {physicallyBased} from './surface.js';
@@ -119,9 +120,26 @@ function template([raw,indices],id){
   geo.setIndex(indices);
   geo.computeBoundingSphere();return geo
 }
+// Each LOD stores eight values per vertex and three indices per triangle.
+// Check the headers and lengths here so a damaged cache entry can retry
+// before allocating any geometry. Avoid rescanning the vertex payload.
+function validMesh(item){
+  return Number.isFinite(item?.height)&&Array.isArray(item.lods)&&item.lods.length>=2&&
+    item.lods.every(lod=>Array.isArray(lod)&&
+      Array.isArray(lod[0])&&lod[0].length>0&&lod[0].length%8===0&&
+      Array.isArray(lod[1])&&lod[1].length>0&&lod[1].length%3===0)
+}
+export function readWoodland(){
+  return asset('art/woodland.gz',async response=>{
+    const group=JSON.parse(new TextDecoder().decode(await inflate(response)));
+    if(!Array.isArray(group)||group.length<7||
+      group.some(items=>!Array.isArray(items)||!items.length||!items.every(validMesh)))
+      throw Error('Missing woodland meshes');
+    return group
+  })
+}
 export async function woodlandAssets(compact=false){
-  const [bin,image]=await Promise.all([unpack('woodland','art'),getImage('woodland',compact)]);
-  const group=JSON.parse(new TextDecoder().decode(bin));
+  const [group,image]=await Promise.all([readWoodland(),getImage('woodland',compact)]);
   const assets=group.concat([group[4]]).map((items,k)=>items.map(({lods,height})=>
     ({height,lods:lods.map(data=>template(data,k))})));
   return {assets,texture:maps(image)}
@@ -147,7 +165,7 @@ function margin(w,X,Z,size,r,put){
     for(let j=0;j<n;j++){
       const t=(j+r())/n;
       const x=p[0]+dx*t,z=p[1]+dz*t;
-      if(w.deck(x,z)>.1||r()<.08+.064*bank)continue;
+      if(w.deck(x,z)>.1||x>=-114.4&&x< -24&&z<0||r()<.08+.064*bank)continue;
       const scale=.345+Math.pow(r(),1.22)*1.322;
       const d=(r()-.64)*.972;
       const u=x+Math.sin(angle)*d,v=z+Math.cos(angle)*d;

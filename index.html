@@ -149,10 +149,12 @@
         // A failed stylesheet can still have a non-null sheet in Chromium.
         if(e.type==='load'){
           loaded.add(file);
+          delete tag.dataset.interrupted;
           if(missing.delete(tag.localName)&&!missing.size)stop();
           return
         }
         if(loaded.has(file)||tag!==document.head.querySelector(tag.localName==='script'?script:style))return;
+        tag.dataset.interrupted='';
         const first=!missing.size;
         missing.add(tag.localName);
         if(!first)return;
@@ -284,6 +286,58 @@
   </div>
   <dialog id="panel" aria-labelledby="panel-title"></dialog>
   <noscript>Please turn on JavaScript to explore the campus.</noscript>
+  <script>
+    // The title can paint before the game module arrives on a cold visit.
+    // Reflect mode changes immediately and hand off one pending action.
+    (function(){
+      const title=document.getElementById('title');
+      // An early Play or background preparation can start the three
+      // shared maps before WebGL initialization. The loader consumes
+      // these same promises and retries any failed requests.
+      if(window.MENDOTA_ASSETS&&/^https?:$/.test(location.protocol)){
+        const play=document.getElementById('play');
+        function start(){
+          play.removeEventListener('click',start);
+          title.removeEventListener('campus-loading',start);
+          if(window.MENDOTA_FILES)return;
+          const pending=window.MENDOTA_MAP={};
+          for(const path of ['world/campus.gz','world/height-v1.gz','world/backdrop.gz']){
+            const key=window.MENDOTA_ASSETS[path];
+            if(!key)continue;
+            const url='./'+path+'?mv='+key;
+            pending[url]=fetch(url,{cache:'force-cache'});
+            pending[url].catch(()=>{})
+          }
+        }
+        play.addEventListener('click',start);
+        title.addEventListener('campus-loading',start)
+      }
+      let mode,action;
+      function choose(event){
+        const button=event.target.closest('button[data-do]');
+        if(!button||button.disabled||action)return;
+        if(button.closest('.modes')){
+          mode=button;
+          for(const other of title.querySelectorAll('.modes button'))
+            other.setAttribute('aria-pressed',String(other===mode))
+        }else{
+          action=button;
+          action.setAttribute('aria-busy','true');
+        }
+      }
+      title.addEventListener('click',choose);
+      title.addEventListener('title-ready',()=>{
+        title.removeEventListener('click',choose);
+        if(!mode&&!action)return;
+        action?.removeAttribute('aria-busy');
+        // A synthetic click here could close the recovery prompt, or
+        // prevent it from opening when DOMContentLoaded is still pending.
+        if(document.querySelector('link[rel=stylesheet][data-interrupted],#startup-failed'))return;
+        mode?.click();
+        action?.click()
+      },{once:true})
+    })()
+  </script>
   <script type="module" src="/src/main.js"></script>
 </body>
 </html>

@@ -2,8 +2,7 @@
 // orthographic renders. The stem begins at the origin and grows towards +Y.
 // Model units are the length of the shoot including its outermost foliage.
 import {insertion} from './petiole.js';
-import {random,clamp,PI} from './geo.js';
-import {unit,cross,plus,vec} from './mesh.js';
+import {random,clamp,unit,cross,plus,vec} from './math.js';
 
 const maples=[
   [52,52,52,52,52,53,53,53,56,55,60,48],
@@ -63,7 +62,7 @@ export function makeShoot(species,variant,flat=false){
       const f=k/n;
       const b=plus(base,[sign*extent,crownHeight,depth],f);
       b[0]+=(r()-.5)*.037;
-      b[1]+=arc*Math.sin(PI*f)+(r()-.5)*.049;
+      b[1]+=arc*Math.sin(Math.PI*f)+(r()-.5)*.049;
       b[2]+=(r()-.5)*.053;
       const dir=unit(vec(a,b));
       wood.push({p:a,q:b,radius:.00391-.00255*f});

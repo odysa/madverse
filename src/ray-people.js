@@ -208,18 +208,26 @@ export function refitPeople(texture,range,start,actors,limit,extra=[]){
     node+=model.size;first+=model.count
   }
   const rows=Math.ceil((end+4*first-start)/textureWidth);
-  // Three.js permits a contiguous subrange per row of an RGBA texture.
-  // Leave the very first upload whole, including the static triangles.
-  if(texture.userData.ready){
-    texture.clearUpdateRanges();
-    for(let i=0;i<rows;i++)texture.addUpdateRange((start+textureWidth*i)*4,textureWidth*4)
-  }
-  texture.needsUpdate=true;
   range.set(start,end);
   return {people,faces:first,rows,rigid:extra.length}
 }
 
 export class MovingField{
+  constructor(){
+    this.source=new T.DataTexture(null,textureWidth,1,T.RGBAFormat,T.FloatType);
+    this.offset=new T.Vector2()
+  }
+  upload(renderer,atlas,first,rows){
+    // The initial atlas upload already includes the motion data. Later,
+    // submit its contiguous rows in one call instead of one call per row.
+    if(!rows||!atlas.userData.ready)return;
+    const image=this.source.image;
+    image.height=rows;
+    image.data=atlas.image.data.subarray(4*first,4*(first+rows*textureWidth));
+    this.offset.set(0,first/textureWidth);
+    try{renderer.copyTextureToTexture(this.source,atlas,null,this.offset)}
+    finally{image.data=null}
+  }
   update(game,first,limit,extra=[]){
     const u=game.light.u;
     if(!u.rayHeader.value.x||(!limit&&!extra.length)||!first){u.rayMoving.value.set(0,0);return}
@@ -232,6 +240,7 @@ export class MovingField{
     const t=performance.now();
     const stats=refitPeople(u.rayAtlas.value,u.rayMoving.value,first,near,limit,extra);
     stats.refitMs=performance.now()-t;
+    this.upload(game.renderer,u.rayAtlas.value,first,stats.rows);
     this.stats=stats
   }
 }

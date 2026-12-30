@@ -35,20 +35,32 @@ export function packSheets(side,canvas,part){
       const layer=base+j;
       let read=((height-size*(1+Math.floor(j/cols)))*width+j%cols*size)*4;
       const first=layer*size*line;
+      // Preserve fall color where mip footprints span leaf and sky.
+      if(index<6&&(layer>=48||layer>=32&&layer<=35||layer>=40&&layer<=43)){
+        copyCutout(src,target,read,first,size,width*4);
+        continue
+      }
       for(let row=0;row<size;row++){
         target.set(src.subarray(read,read+line),first+row*line);
         read+=width*4
       }
-      // Preserve fall color where mip footprints span leaf and sky.
-      if(index<6&&(layer>=48||layer>=32&&layer<=35||layer>=40&&layer<=43)){
-        const data=new Uint8ClampedArray(target.buffer,first,size*line);
-        for(let k=3;k<data.length;k+=4){
-          if(data[k]===255)continue;
-          const a=data[k]/255;
-          data[k-3]*=a;data[k-2]*=a;data[k-1]*=a
-        }
-      }
     }
   }
   return {copy,data}
+}
+
+// Combine copying and alpha premultiplication in one pass. The integer
+// expression gives exact round(channel * alpha / 255) for every byte pair.
+function copyCutout(src,target,read,dest,size,stride){
+  for(let row=0;row<size;row++){
+    const end=read+size*4;
+    for(let k=read;k<end;k+=4){
+      const a=src[k+3];
+      target[dest++]=((src[k]*a+128)*257)>>>16;
+      target[dest++]=((src[k+1]*a+128)*257)>>>16;
+      target[dest++]=((src[k+2]*a+128)*257)>>>16;
+      target[dest++]=a
+    }
+    read+=stride
+  }
 }

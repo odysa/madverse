@@ -14,27 +14,43 @@ export function subdivide(mesh,size=25){
   else if(faces<42000)size=128/3;
   else size=Math.max(size,32);
   const cells=new Map(),p=g.attributes.position.array,ind=g.index.array;
+  // Count faces by cell first. Neighbouring faces often share the same
+  // bin. Preserve first-seen cell order and the input triangle ordering.
+  const bins=new Uint32Array(faces),order=[];
+  let last,cell;
   for(let k=0;k<ind.length;k+=3){
     const a=ind[k]*3,b=ind[k+1]*3,c=ind[k+2]*3;
     const x=(p[a]+p[b]+p[c])/(3*size),z=(p[a+2]+p[b+2]+p[c+2])/(3*size);
     const key=Math.floor(x)+65536*Math.floor(z);
-    let cell=cells.get(key);
-    if(!cell){cell={indices:[],bounds:new T.Box3()};cells.set(key,cell)}
-    cell.indices.push(ind[k],ind[k+1],ind[k+2]);
-    const {min,max}=cell.bounds;
-    for(let i=k;i<k+3;i++){
-      const j=ind[i]*3;
-      min.x=Math.min(min.x,p[j]);max.x=Math.max(max.x,p[j]);
-      min.y=Math.min(min.y,p[j+1]);max.y=Math.max(max.y,p[j+1]);
-      min.z=Math.min(min.z,p[j+2]);max.z=Math.max(max.z,p[j+2])
+    if(last!==key){
+      cell=cells.get(key);last=key;
+      if(!cell){
+        cell={number:order.length,count:0,bounds:new T.Box3()};
+        order.push(cell);cells.set(key,cell)
+      }
     }
+    bins[k/3]=cell.number;
+    cell.count+=3;
+    const {min,max}=cell.bounds;
+    min.x=Math.min(min.x,p[a],p[b],p[c]);max.x=Math.max(max.x,p[a],p[b],p[c]);
+    min.y=Math.min(min.y,p[a+1],p[b+1],p[c+1]);max.y=Math.max(max.y,p[a+1],p[b+1],p[c+1]);
+    min.z=Math.min(min.z,p[a+2],p[b+2],p[c+2]);max.z=Math.max(max.z,p[a+2],p[b+2],p[c+2])
   }
   if(cells.size<2)return mesh;
+  // Fill exact-size typed arrays instead of growing and copying a JS list per cell.
+  for(const cell of order){
+    cell.indices=new ind.constructor(cell.count);cell.count=0
+  }
+  for(let k=0;k<ind.length;k+=3){
+    const cell=order[bins[k/3]],i=cell.count;
+    cell.indices[i]=ind[k];cell.indices[i+1]=ind[k+1];cell.indices[i+2]=ind[k+2];
+    cell.count+=3
+  }
   const root=new T.Group();
-  for(const {indices,bounds} of cells.values()){
+  for(const {indices,bounds} of order){
     const geom=new T.BufferGeometry();
     geom.attributes={...g.attributes};
-    geom.setIndex(new T.BufferAttribute(new ind.constructor(indices),1));
+    geom.setIndex(new T.BufferAttribute(indices,1));
     geom.boundingBox=bounds;
     geom.boundingSphere=bounds.getBoundingSphere(new T.Sphere());
     geom.boundingSphere.radius+=.219;
@@ -45,4 +61,3 @@ export function subdivide(mesh,size=25){
   }
   return root
 }
-

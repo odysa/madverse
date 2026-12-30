@@ -3,6 +3,8 @@ import {readFileSync,readdirSync,writeFileSync,mkdirSync,renameSync,rmSync} from
 import {rolldown} from 'rolldown';
 import {extname,dirname,join,posix,resolve,relative} from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {packedVisitors} from '../src/visitor-library.js';
+import {packedHeight} from '../src/height-pack.js';
 
 export const root=fileURLToPath(new URL('../',import.meta.url));
 const mime={
@@ -52,7 +54,7 @@ async function flatten(dist,entry,consumed){
 
 export async function standalone(dist=join(root,'dist')){
   const read=name=>readFileSync(join(dist,name));
-  const consumed=new Set(['index.html','credits.txt']);
+  const consumed=new Set(['index.html','credits.txt',packedHeight,packedVisitors]);
   const inline=name=>{
     const worker=/^assets\/(?:ray|district|texture)-worker-[\w-]+\.js$/.test(name);
     const type=worker?'text/javascript':mime[extname(name).toLowerCase()];
@@ -71,6 +73,10 @@ export async function standalone(dist=join(root,'dist')){
     if(url.startsWith('data:')||url.startsWith('#'))return m;
     return 'url("'+inline(assetPath(style,url))+'")'
   });
+  // A local --mode perf build can occupy the same dist as a release.
+  const profiler=/__madversePerf|perf-hud|__madverse_perf/;
+  if(profiler.test(js)||profiler.test(sheet)||profiler.test(html))
+    throw Error('Cannot package a profiling build. Run npm run build before packaging.');
   html=html.replace(script[0],'')
     .replace(css[0],()=>'<style>'+sheet+'</style>')
     .replace(/<link rel="preload" as="image"[^>]*>/g,'')

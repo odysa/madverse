@@ -1,11 +1,12 @@
 import {closeSurface} from './closeup.js';
 import {physicallyBased} from './surface.js';
-import {Batch,shade,unit} from './mesh.js';
-import {random,PI} from './geo.js';
+import {Batch,shade,unit,vec,plus,cross,rgb} from './mesh.js';
+import {random,PI,TAU} from './geo.js';
 import {waterline,deckLevel,topOfStairs,lowerStart,lowerFlight,seats,stepRun,
-  flights,center,stageRadius,arc,west,sideStairs} from './waterfront.js';
+  flights,center,stageRadius,arc,west,pierEnd,sideStairs} from './waterfront.js';
 import {common,relief,material,objVert} from './light.js';
 import {landingEdges,parkStart} from './quay-grade.js';
+import {marina} from './marina.js';
 
 // Lake-facing stone darkens where it is regularly wet. Give the cut blocks
 // independent end joints, beveled nosing and a narrow shadow at the rear.
@@ -112,14 +113,18 @@ function stair(b,x,X,z,Z,y,top,count,run,k){
   }
 }
 function seatWall(b,x,X,z,Z,k){
+  // At the west dock the promenade reaches the end of the boards.
+  // Keep the first tread and the part of the second under the deck.
+  const dock=X<=west.pierEdge;
   let low=-.421;
-  for(let i=0;i<3;i++){
+  for(let i=0;i<(dock?2:3);i++){
     const a=z+i*stepRun,c=Z+i*stepRun;
     face(b,x,X,a,c,low,seats[i],shade(k,.898),1);
-    horizontal(b,x,X,a+.011,c+.011,a+stepRun,c+stepRun,seats[i],k,2);
+    const last=dock&&i===1;
+    horizontal(b,x,X,a+.011,c+.011,last?pierEnd(x):a+stepRun,last?pierEnd(X):c+stepRun,seats[i],k,2);
     low=seats[i]
   }
-  face(b,x,X,z+3*stepRun,Z+3*stepRun,low,deckLevel,k,1)
+  face(b,x,X,dock?pierEnd(x):z+3*stepRun,dock?pierEnd(X):Z+3*stepRun,low,deckLevel,k,1)
 }
 // Sample the rounded stage lip in angle space. Stop the fine subdivisions
 // at the two landings so the straight seating and upper stairs can share
@@ -153,7 +158,8 @@ function pavingSection(b,x,X,r){
   const plaza=mid<64;
   if(mid<west.corner){
     const {north,upper,n,run,landing,top}=west;
-    horizontal(b,x,X,z+stepRun*3+.011,Z+stepRun*3+.011,north,north,deckLevel,0xffffff);
+    const dock=X<=west.pierEdge;
+    horizontal(b,x,X,(dock?pierEnd(x):z+stepRun*3)+.011,(dock?pierEnd(X):Z+stepRun*3)+.011,north,north,deckLevel,0xffffff);
     stair(b,x,X,north,north,deckLevel,landing,n,run,stone);
     horizontal(b,x,X,north+n*run,north+n*run,upper,upper,landing,0xffffff);
     stair(b,x,X,upper,upper,landing,top,n,run,stone);
@@ -189,7 +195,7 @@ function pavingSection(b,x,X,r){
 // meet another flight or the sloping approach. The bandstand's curved
 // edge in particular cannot be reconstructed by offset height samples.
 class Quay extends Batch{
-  joins=new Map([west.edge,west.corner,center-stageRadius,center+stageRadius,64,144]
+  joins=new Map([west.edge,west.pierEdge,west.corner,center-stageRadius,center+stageRadius,64,144]
     .map(x=>[x,{left:[],right:[]}]));
   span(a,b,c,d,...style){
     this.joins.get(a[0])?.right.push([a,d]);
@@ -234,7 +240,7 @@ class Quay extends Batch{
 }
 export function shorePaving(group,w,light){
   const b=new Quay(),r=random(8473);
-  const xs=[west.edge,west.corner,west.join,8,center-stageRadius,center+stageRadius,55.7,64,66.4,83.4,95.1,114.5,124.9,140.8,144];
+  const xs=[west.edge,west.pierEdge,west.corner,west.join,8,center-stageRadius,center+stageRadius,55.7,64,66.4,83.4,95.1,114.5,124.9,140.8,144];
   for(let j=1;j<xs.length;j++){
     const a=xs[j-1],d=xs[j]-a;
     const count=Math.max(1,Math.round(d/(a>=55.7?1.38:2.08)));
@@ -253,7 +259,64 @@ export function shorePaving(group,w,light){
   handrails.name='West landing and cross stair rails';group.add(handrails);
   const shader=material(light.u,objVert,paving);
   const m=b.mesh(shader);m.name='Granite seating steps and level promenades';
-  group.add(m)
+  group.add(m);
+  marina(group,w,light)
+}
+
+// Bend the handrail into its end posts. Each elbow is tangent to both
+// straight runs, including the turn from the top landing onto the side stair.
+const steel=0x797a74;
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+function bentRail(m,path,r,sides){
+  const start=m.tile.length,color=rgb(steel);
+  let axis,side;
+  function ring(p,t){
+    // Parallel transport keeps the same seam around the horizontal turn.
+    if(!side)side=unit(cross(t,Math.abs(t[2])>.9?[1,0,0]:[0,0,1]));
+    else side=plus(side,plus(axis,t),-dot(side,t)/(1+dot(axis,t)));
+    axis=t;
+    const across=cross(t,side),k=m.tile.length;
+    for(let i=0;i<sides;i++){
+      const a=TAU*i/sides,c=Math.cos(a),n=plus(side.map(v=>v*c),across,Math.sin(a));
+      m.v(plus(p,n,r),n,color,0,0,0);
+      if(k>start){
+        const j=k+i,l=k+(i+1)%sides;
+        m.idx.push(j-sides,l-sides,l,j-sides,l,j)
+      }
+    }
+  }
+  ring(path[0],unit(vec(path[0],path[1])));
+  for(let i=1;i<path.length-1;i++){
+    const p=path[i],u=unit(vec(path[i-1],p)),v=unit(vec(p,path[i+1]));
+    const theta=Math.acos(dot(u,v)),count=Math.ceil(theta/(sides===12?.28:.43)),radius=.094;
+    const normal=unit(cross(cross(u,v),u));
+    const a=plus(p,u,-radius*Math.tan(theta/2));
+    for(let j=0;j<=count;j++){
+      const c=Math.cos(theta*j/count),s=Math.sin(theta*j/count);
+      ring(plus(plus(a,u,radius*s),normal,radius*(1-c)),plus(u.map(q=>q*c),normal,s))
+    }
+  }
+  ring(path.at(-1),unit(vec(path.at(-2),path.at(-1))))
+}
+
+// Keep the painted shoe's lower rim inside the stone. A swept bevel catches
+// light along the rolled edge without a second overlapping cylinder.
+function railFoot(m,[x,y,z],dock){
+  const sides=dock?12:8,k=m.tile.length,r=dock?.064:.043;
+  const rim=[[r,-.004,0,0x373a37]];
+  if(dock)rim.push([r,.017,.22,0x484d4b]);
+  rim.push([r-.008,.025,.82,0x666b66],[.019,.025,1,0x494c48]);
+  for(const [radius,h,t,c] of rim){
+    const first=m.tile.length;
+    for(let i=0;i<sides;i++){
+      const a=i*TAU/sides,u=Math.cos(a),v=Math.sin(a);
+      m.v([x+radius*u,y+h,z+radius*v],unit([u*(1-t),t,v*(1-t)]),rgb(c),0,0,0);
+      if(first>k){
+        const j=first+i,l=first+(i+1)%sides;
+        m.idx.push(j-sides,j,l,j-sides,l,l-sides)
+      }
+    }
+  }
 }
 
 // Connect the upper forecourt to the path beside the Brat Stand.
@@ -278,35 +341,69 @@ function westAccess(b,m,w){
       horizontal(b,X,x,z-.092,z-.092,z+.092,z+.092,y+.024,0xc9c4b5)
     }
   }
-  const tube=(u,v,r=.023)=>m.tube(u,v,r,r,0x797a74,10,0,1,true);
-  function rail(a,d,y,Y,continuous=false){
-    const dx=d[0]-a[0],dz=d[1]-a[1],L=Math.hypot(dx,dz),count=Math.ceil(L/1.57);
-    const pos=(t,h)=>[a[0]+dx*t,y+(Y-y)*t+h,a[1]+dz*t];
-    for(const h of [.51,.971])tube(pos(0,h),pos(1,h),h>.9?.026:.017);
-    for(let i=0;i<=count;i++){
-      const t=i/count,[x,H,z]=pos(t,0);
-      tube([x,H-.05,z],pos(t,.97),.026);
-      const foot=w.altitude(x,z);
-      m.cyl(x,foot+.015,z,.069,.032,0x4d504a,10);
-      if(!continuous)w.circle(x,z,.064,'railing',{height:1})
-    }
-    if(continuous)for(let i=0;i<=Math.ceil(L/.145);i++){
-      const [x,,z]=pos(Math.min(1,i*.145/L),0);
-      w.circle(x,z,.068,'wall',{height:1})
+  // Keep the original continuous collision bands independent of post spacing.
+  function barrier(x,z,X,Z){
+    const dx=X-x,dz=Z-z,L=Math.hypot(dx,dz);
+    for(let i=0;i<=Math.ceil(L/.145);i++){
+      const t=Math.min(1,i*.145/L);
+      w.circle(x+dx*t,z+dz*t,.068,'wall',{height:1})
     }
   }
-  // Finish the end where the three seating steps meet the older path.
-  // The rail stops short of the continuous path at the top.
-  const end=waterline(edge);
-  rail([edge,end+.08],[edge,end+3*stepRun-.02],seats[0],deckLevel,true);
+  function rail(points,dock=false){
+    const feet=[];
+    for(let i=1;i<points.length;i++){
+      const a=points[i-1],d=vec(a,points[i]);
+      const n=Math.ceil(Math.hypot(d[0],d[2])/1.57);
+      for(let j=0;j<n;j++){
+        // Put side posts on tread centres, just beyond the top return.
+        let t=j/n;
+        if(d[0]){
+          const x=corner+(.5+Math.floor(j*west.sideCount/n))*run;
+          t=(x-a[0])/d[0]
+        }
+        const post=plus(a,d,t);
+        if(!j&&a[2]===west.upper)post[2]-=.1;
+        feet.push(post)
+      }
+    }
+    feet.push(points.at(-1));
+    const anchors=feet.map(([x,h,z],i)=>{
+      const curb=z===A+.028||z===B-.028;
+      const foot=[x,w.altitude(x,z)+(curb?.024:0),z];
+      railFoot(m,foot,dock);
+      if(i&&i<feet.length-1)m.tube(foot,[x,h+.968,z],.021,.021,steel,8);
+      return foot
+    });
+    const line=h=>points.map(p=>plus(p,up,h));
+    bentRail(m,[anchors[0],...line(.971),anchors.at(-1)],.026,dock?12:10);
+    bentRail(m,line(.51),.017,8)
+  }
+  // Keep both the guard and its collision line on the raised apron,
+  // clear of the cedar deck, the mooring post and the walking line.
+  const guard=west.pierEdge-.092;
+  const front=pierEnd(guard)+.105,back=waterline(guard)+3*stepRun-.06;
+  barrier(guard,front,guard,back);
+  rail([[guard,deckLevel,front],[guard,deckLevel,back]],true);
   const Z1=west.north+west.n*west.run,Z2=west.upper+west.n*west.run;
+  const halfRise=(top-topOfStairs)/(2*n);
+  const side=z=>[[corner+run/2,top-halfRise,z],[join-run/2,topOfStairs+halfRise,z]];
   for(const x of [edge+.024,-18,corner-.024]){
-    rail([x,west.north],[x,Z1],deckLevel,west.landing,true);
-    rail([x,Z1],[x,west.upper],west.landing,west.landing,true);
-    rail([x,west.upper],[x,Z2],west.landing,top,true);
-    if(x>corner-.2)rail([x,Z2],[x,A],top,top,true)
+    barrier(x,west.north,x,Z1);
+    barrier(x,Z1,x,west.upper);
+    barrier(x,west.upper,x,Z2);
+    const X=x===-18?x:x<-18?edge+.044:corner-.044;
+    const points=[[X,deckLevel+.11*(west.landing-deckLevel)/(Z1-west.north),west.north+.11],
+      [X,west.landing,Z1],[X,west.landing,west.upper],[X,top,Z2]];
+    if(x>corner-.2){
+      barrier(x,Z2,x,A);
+      points.push([X,top,A+.028],side(A+.028)[1])
+    }
+    rail(points)
   }
-  for(const z of [A+.028,(A+B)*.5,B-.028])rail([join,z],[corner,z],topOfStairs,top,true);
+  for(const z of [A+.028,(A+B)*.5,B-.028]){
+    barrier(join,z,corner,z);
+    if(z>A+.028)rail(side(z))
+  }
   // Short screen between the back of the side stair and the building.
   for(let z=B;z<18.6;z+=.145)w.circle(corner,z,.063,'wall')
 }

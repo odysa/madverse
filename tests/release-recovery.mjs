@@ -143,6 +143,20 @@ try{
       assert.deepEqual(t.outside,[])
     })
   }
+  const early=source.replace('</body>',`<script>
+    document.querySelector('#welcome [data-do=bike]').click();
+    document.querySelector('#where').click()
+  </script></body>`);
+  await visit('title input before game script',{initial:early},async({page})=>{
+    assert.equal(await page.locator('#welcome [data-do=bike]').getAttribute('aria-pressed'),'true');
+    assert.equal(await page.locator('#where').getAttribute('aria-busy'),null);
+    assert.equal(await page.locator('#panel[open] [data-start=bascom]').count(),1)
+  });
+  await visit('stylesheet lost with pending input',{initial:early,loss:['stylesheet']},async({page})=>{
+    assert.equal(await page.locator('#startup-failed[open]').count(),1);
+    assert.equal(await page.locator('#where').getAttribute('aria-busy'),null);
+    assert.equal(await page.locator('#panel[open]').count(),0)
+  });
   // An older client may already have done a blind refresh with its numeric marker.
   const retired=source.replace(js,'assets/index-old.js').replace(css,'assets/style-old.css');
   const start=pages+'?start=bascom&mode=bike&light=afternoon&piers=summer';

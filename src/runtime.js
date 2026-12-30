@@ -1,10 +1,10 @@
 import * as T from 'three';
-import {readCampus,unpack,clamp} from './geo.js';
+import {readCampus,clamp} from './geo.js';
 import {loadPalette,loadDetails,Light,getImage} from './light.js';
 import {plantMaterials,plantDetails,Drift} from './foliage.js';
 import {loadCrowns} from './treeline.js';
 import textureURL from './texture-worker.js?worker&url';
-import {exposureAt} from './irradiance.js';
+import {exposureAt,readLighting} from './irradiance.js';
 import {Weather} from './weather.js';
 import {breathe,prepareScenery} from './scenery-build.js';
 import {WorldStream} from './stream.js';
@@ -45,25 +45,16 @@ const label=gl=>{
   const debug=gl.getExtension('WEBGL_debug_renderer_info');
   return debug?gl.getParameter(debug.UNMASKED_RENDERER_WEBGL):'';
 };
-function softwareRasterizer(){
-  // A tiny context can identify a software GPU before committing the game
-  // canvas to full-screen multisampling for the entire visit.
-  const probe=document.createElement('canvas');
-  probe.width=probe.height=1;
-  const gl=probe.getContext('webgl2');
-  if(!gl)return false;
-  const soft=/swiftshader|llvmpipe|software rasterizer|basic render/i.test(label(gl));
-  gl.getExtension('WEBGL_lose_context')?.loseContext();
-  return soft
-}
 const AERIAL_REACH=1.9;
 export class Runtime{
   constructor(canvas,state,settings,audio,toast){
     Object.assign(this,{canvas,state,settings,audio,toast});
-    this.software=softwareRasterizer();
     const ctx=canvas.getContext('webgl2',{antialias:false,powerPreference:'high-performance',alpha:false});
     if(!ctx)throw new Error('This browser needs WebGL 2. Try enabling hardware acceleration or using a current version of Chrome, Firefox, Edge or Safari.');
-    this.software=this.software||/swiftshader|llvmpipe|software rasterizer|basic render/i.test(label(ctx));
+    // Inspect the actual context. A separate probe can select a different
+    // adapter on laptops and used to create a second context at startup.
+    const device=label(ctx);
+    this.software=/swiftshader|llvmpipe|software rasterizer|basic render/i.test(device);
     this.frames=this.software?new FrameGate(ctx):null;
     this.renderer=new T.WebGLRenderer({canvas,context:ctx});
     this.renderer.info.autoReset=false;
@@ -97,8 +88,11 @@ export class Runtime{
     const threaded=typeof Worker!=='undefined'&&ram>=3&&params.get('stream')!=='sync';
     // While the texture worker is decoding, the main thread can already
     // build the campus. No material is drawn until both are complete.
-    const geometry=Promise.all([readCampus(),unpack(afternoon?'afternoon':'light')])
-      .then(([world,bounce])=>this.build(world,bounce,afternoon,threaded,inside));
+    const campus=readCampus();
+    const geometry=Promise.all([campus,readLighting(campus,afternoon)])
+      .then(([world,bounce])=>{
+        if(!this.cancelled)return this.build(world,bounce,afternoon,threaded,inside)
+      });
     const [,palette,visitors,crowns,outside]=await Promise.all([
       geometry,loadPalette(compact,afternoon,this.textureWorker,inside),
       loadVisitors(compact),getImage(afternoon?'treeline-late':'treeline',compact),
@@ -109,7 +103,7 @@ export class Runtime{
     light.install(palette);
     light.visitors=visitors;
     light.crowns=loadCrowns(light,crowns);
-    if(outside)await this.finishOutside(outside);
+    if(outside)await this.finishOutside(outside,true);
     if(this.world.summerPiers!==!!this.settings.summerPiers)this.setPiers(this.settings.summerPiers);
     this.ready=true;
     return this
@@ -149,7 +143,9 @@ export class Runtime{
     this.signs=new Wayfinding(this.scene,world,light);
     this.roads=new Roadside(this.scene,world,light);
     this.bridge=new ParkBridge(this.scene,world,light);
-    if(!inside)await this.vehicles()
+    // The facade shader only needs the shared uniform wrappers. Start
+    // its driver check while the vehicles and atlas are still loading.
+    if(!inside&&!this.cancelled)await Promise.all([this.vehicles(),prepareFacades(light,world,this.camera)])
   }
   async vehicles(){
     const {light}=this;
@@ -167,12 +163,12 @@ export class Runtime{
     // Terrace and vehicles. Indoor links wait until the first exit.
     const queue=this.districts=new DistrictQueue(this.world,districtURL);
     const arrival=predict&&!isAfloat(this.state.mode)?this.state:null;
-    this.lakeData=queue.prepareLake(this.world,this.compact,arrival)
+    this.lakeData=queue.prepareLake(this.world,this.compact,arrival,this.q)
   }
   outdoorAssets(){
     return Promise.all([getImage('woods',this.compact),woodlandAssets(this.compact)])
   }
-  async finishOutside([woods,florets]){
+  async finishOutside([woods,florets],checked=false){
     const {world,light,scene}=this;
     if(this.software)florets.texture.anisotropy=1;
     plantDetails(light,woods);
@@ -185,7 +181,7 @@ export class Runtime{
     this.landscape=new Landscape(scene,world,light);
     this.woodland=new Woodland(scene,world,light,florets);
     await breathe();
-    await prepareFacades(light,world,this.camera);
+    if(!checked)await prepareFacades(light,world,this.camera);
     this.stream=new WorldStream(scene,world,light,this.q,this.districts);
     this.outdoors=true;
     warmupShaders(this)
@@ -256,13 +252,30 @@ export class Runtime{
     this.relocate(p);
     this.render(0,{force:true})
   }
+  async uploadSurfaces(){
+    // The CPU has sampled the foliage by the first outdoor arrival,
+    // including exits from an indoor start. Each array is immutable.
+    const {palette,reliefMap,closeTex}=this.light.u;
+    for(const {value:texture} of [palette,reliefMap,closeTex]){
+      if(!texture.image.data)continue;
+      this.renderer.initTexture(texture);
+      texture.image.data=null;
+      if(texture!==closeTex.value)await breathe()
+    }
+  }
   async arrive(p,progress,beforePrime){
     if(!this.outdoors)await this.prepareOutside();
     this.relocate(p);
     beforePrime?.();
     this.size(0,false,false,true);
     this.player.camera(this.camera,this.settings.reduce);
-    await this.stream.prime(this.state.x,this.state.z,this.camera,progress);
+    // Give the district worker the real view before starting the three
+    // uploads. Finish both jobs before drawing or letting a retry start.
+    const tasks=await Promise.allSettled([
+      this.stream.prime(this.state.x,this.state.z,this.camera,progress),
+      this.uploadSurfaces()
+    ]);
+    for(const task of tasks)if(task.status==='rejected')throw task.reason;
     this.render(0,{force:true,primed:true});
     this.frames?.submit()
   }

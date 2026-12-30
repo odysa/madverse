@@ -3,7 +3,7 @@ import {gunzipSync} from 'node:zlib';
 import assert from 'node:assert/strict';
 import * as T from 'three';
 import {decodeVisitors} from '../src/visitor-library.js';
-import {motionRows,refitPeople} from '../src/ray-people.js';
+import {MovingField,motionRows,refitPeople} from '../src/ray-people.js';
 import {textureWidth} from '../src/ray-bvh.js';
 
 const b=gunzipSync(readFileSync(new URL('../public/world/visitors.gz',import.meta.url)));
@@ -17,6 +17,8 @@ const actors=[...cast.values()].map((asset,i)=>{
 const data=new Float32Array(textureWidth*(3+motionRows(5))*4);
 const texture=new T.DataTexture(data,textureWidth,data.length/4/textureWidth,T.RGBAFormat,T.FloatType);
 const range=new T.Vector2(),start=3*textureWidth;
+const field=new MovingField();
+field.upload(null,texture,start,1); // The first full upload is still pending.
 data.fill(7,0,start*4);
 function check(){
   let total=0,plants=0;
@@ -64,10 +66,23 @@ for(let i=0;i<actors.length;i+=5){
     visitor.pose[7].makeRotationX(.35);
   }
   refitPeople(texture,range,start,slice,5);
-  assert.equal(texture.updateRanges.length,rows);
+  let copies=0;
+  field.upload({copyTextureToTexture(src,dst,region,at){
+    copies++;
+    assert.equal(dst,texture);
+    assert.equal(region,null);
+    assert.deepEqual(at.toArray(),[0,3]);
+    assert.equal(src.image.height,rows);
+    assert.equal(src.image.width,textureWidth);
+    const span=src.image.data;
+    assert.equal(span.buffer,data.buffer);
+    assert.equal(span.byteOffset,4*start*data.BYTES_PER_ELEMENT);
+    assert.equal(span.length,4*rows*textureWidth)
+  }},texture,start,rows);
+  assert.equal(copies,1);
+  assert.equal(field.source.image.data,null);
   assert.equal(check(),faces);
   assert(previous.some((x,k)=>Math.abs(x-data[start*4+k])>.04),'no joint motion');
-  assert(texture.updateRanges.every(r=>r.start>=4*start&&r.count===textureWidth*4))
 }
 const startTime=performance.now();
 for(let step=0;step<70;step++){
@@ -76,4 +91,5 @@ for(let step=0;step<70;step++){
 }
 console.log('13 skinned models, five-person refit',((performance.now()-startTime)/70).toFixed(2),'ms mean.');
 refitPeople(texture,range,start,[],5);
+field.upload(null,texture,start,0);
 assert.equal(range.length(),0);

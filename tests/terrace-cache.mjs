@@ -5,6 +5,8 @@ import {gunzipSync} from 'node:zlib';
 import * as T from 'three';
 import {Campus} from '../src/geo.js';
 import {Terrace} from '../src/terrace.js';
+import {table} from '../src/terrace-seats.js';
+import {Batch} from '../src/mesh.js';
 
 const data=id=>gunzipSync(readFileSync(new URL('../public/world/'+id+'.gz',import.meta.url)));
 const raw=data('height');
@@ -88,3 +90,26 @@ const restored=move(41.15,30.75);
 assert(restored>0);
 const MiB=bytes=>+(bytes/1048576).toFixed(2);
 console.log({allMiB:MiB(all),peakMiB:MiB(peak),restoredMiB:MiB(restored),freed});
+
+// The sunburst cutout and its shadow use the same UVs at every distance.
+// The steel around it leans with the back. Its normals must stay perpendicular
+// to the curved rim or the enamel highlight slides away from the dish.
+for(const lod of [0,1,2]){
+  const batch=new Batch();
+  table(batch,w,{x:2,y:0,z:0,co:0xffba06,seats:[[0,0,0,0xffba06]]},lod);
+  let edge=0,left=0,right=0;
+  for(let i=0;i<batch.tile.length;i++){
+    const [x,y]=batch.pos.slice(3*i,3*i+2),[nx,ny,nz]=batch.ns.slice(3*i,3*i+3);
+    if(!lod&&batch.tile[i]===0&&y>.86){
+      assert(Math.abs(-nx*(y-.776)+x*(ny-.192*nz))<1e-6);
+      edge++
+    }
+    if(batch.tile[i]===30){
+      const u=batch.uv[2*i];
+      if(u<.1&&nx>.2)left++;
+      if(u>.9&&nx<-.2)right++
+    }
+  }
+  assert(left&&right,'Curved back on both sides of the sunburst');
+  if(!lod)assert(edge,'Rolled metal rim')
+}

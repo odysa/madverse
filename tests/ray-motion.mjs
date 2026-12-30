@@ -36,12 +36,22 @@ try{
         const t=performance.now();
         const dt=water?.091:.076;
         if(water)g.player.tick(dt);
-        g.render(dt);
+        const uploads=[],submit=gl.texSubImage2D,ready=image.userData.ready;
+        gl.texSubImage2D=function(...args){
+          if(args[4]===image.image.width&&args[6]===gl.RGBA&&args[7]===gl.FLOAT&&
+            args[8]?.buffer===image.image.data.buffer)uploads.push(args.slice(2,6));
+          return submit.apply(this,args)
+        };
+        try{g.render(dt)}finally{gl.texSubImage2D=submit}
         gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel);
         const ms=Math.round(performance.now()-t);
         const {rows,people,faces,refitMs,rigid}=g.rays.people.stats||{};
         const range=u.rayMoving.value.toArray();
-        const info={ms,rows,people,faces,refit:+(refitMs||0).toFixed(2),rigid,range};
+        const info={ms,rows,people,faces,refit:+(refitMs||0).toFixed(2),rigid,range,uploads};
+        if(ready){
+          const expected=rows?[[0,start/image.image.width,image.image.width,rows]]:[];
+          if(JSON.stringify(uploads)!==JSON.stringify(expected))throw Error('Unexpected motion upload '+JSON.stringify(info))
+        }
         if(gl.getError()!==0)throw Error('WebGL error '+id+' '+i);
         if(!image.userData.ready||image!==u.rayAtlas.value||generation!==g.rays.stats.generation)throw Error('unexpected reallocation at '+id);
         if(range[1]&&(!(range[0]===start&&range[1]>start)||image.updateRanges.length))throw Error('dynamic atlas not updated');

@@ -1,7 +1,7 @@
 import * as T from 'three';
 import {profiling} from '../devtool/perf/enabled.js';
 import {Grid,dist} from './geo.js';
-import {blockRanges,blocksFor,visitCells,detailLevel} from './arrival-blocks.js';
+import {buildingRadius,blockRanges,blocksFor,visitCells,detailLevel} from './arrival-blocks.js';
 import {release} from './mesh.js';
 import {buildGround} from './ground.js';
 import {WalkField} from './walk-surface.js';
@@ -120,7 +120,7 @@ export class WorldStream{
       })
     };
     scan('g',128,q===0?520:q===1?815:1090,[q===0?36:72,238,505]);
-    scan('b',this.blocks.step,q===0?580:q===1?875:1190,blockRanges,this.blocks);
+    scan('b',this.blocks.step,buildingRadius(q),blockRanges,this.blocks);
     scan('t',this.stands.step,q===0?413:q===1?690:925,[q===0?23:36,q===0?70:118],this.stands);
     this.jobs.sort((a,b)=>a.d-b.d);
     for(const [id,entry] of this.active){

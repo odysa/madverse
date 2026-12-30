@@ -10,6 +10,7 @@ import {leafOptics,leafModel} from './leaf-optics.js';
 import {physicallyBased} from './surface.js';
 import {conifer} from './twig-conifer.js';
 import {hardwood} from './botany.js';
+import {DistrictBatch} from './district-batch.js';
 import { Batch,rgb,shade,unit,vec,plus,cross } from './mesh.js';
 import { common,material,cutoutMaterial,getImage } from './light.js';
 import { TAU,clamp,random,closest } from './geo.js';
@@ -372,8 +373,8 @@ export function stand(trees,world,light,lod,collect=null){
   const g=new T.Group();
   // Reserve a typical broadleaf's vertex count. Taller specimens or
   // especially dense stands grow these buffers as the sprays are added.
-  const crown=lod===0?new Batch():new StandBatch(trees.length*1224);
-  const trunk=lod===0?new Batch():new StandBatch(trees.length*492);
+  const crown=lod===0?new DistrictBatch():new StandBatch(trees.length*1224);
+  const trunk=lod===0?new DistrictBatch():new StandBatch(trees.length*492);
   for(const t of trees){
     const ground=world.altitude(t[0],t[1]);
     if(t[3])conifer(t,ground,lod,trunk,crown,world,identity(t));
