@@ -9,7 +9,10 @@ import {People} from '../src/people.js';
 import {Company} from '../src/room-avatars.js';
 import {CHARACTERS} from '../src/characters.js';
 import {PRODUCTS} from '../src/dining.js';
+import {classify,surfaceWGSL} from '../src/native-surface.js';
+import {snackFinish} from '../src/room-snack-art.js';
 import {snackFor} from '../src/snack-menu.js';
+import {Snack} from '../src/snack.js';
 import {parts,position} from './visitor-skin.mjs';
 
 const bytes=gunzipSync(readFileSync(new URL('../public/world/visitors.gz',import.meta.url)));
@@ -192,4 +195,34 @@ guests.dispose();
 assert(!interior.scene.children.length);
 assert(maxTurn<2.25,'pinched wrist '+maxTurn);
 assert(maxGap<.019&&minClearance>.063&&minPads>4,JSON.stringify({maxGap,minClearance,minPads}));
+
+// Native WebGPU classification & shader dispatch for held room snacks (indoor & outdoor).
+{
+  const outMat=snackFinish(game),inMat=snackFinish({...game,interior});
+  const dummy=new T.Mesh(new T.BoxGeometry(),outMat);
+  const outClass=classify(outMat,dummy.geometry,dummy),inClass=classify(inMat,dummy.geometry,dummy);
+  assert.equal(outClass.kind,68,'outdoor room snack classified as kind 68');
+  assert.equal(outClass.extra[0],0,'outdoor room snack extra[0] === 0');
+  assert.equal(inClass.kind,68,'indoor room snack classified as kind 68');
+  assert.equal(inClass.extra[0],1,'indoor room snack extra[0] === 1');
+  assert(surfaceWGSL.includes('fn roomSnackFinish('),'native WGSL includes roomSnackFinish');
+  outMat.dispose();inMat.dispose();dummy.geometry.dispose()
+}
+
+// Third-person hidden first-person snack overlay must still tick rig so bites complete.
+{
+  let ticks=0;
+  const snack=new Snack(game);
+  snack.model={dispose(){}};
+  snack.scene={clear(){}};
+  snack.paint={forget(){}};
+  snack.rig={
+    busy:true,
+    tick(){ticks++;if(ticks>=4)this.busy=false;return true}
+  };
+  for(let i=0;i<5;i++)snack.render(null,null,.05,{visible:false});
+  assert.equal(ticks,5,'third-person Snack.render ticks hidden rig');
+  assert(!snack.busy,'third-person snack gesture finishes without locking busy')
+}
+
 console.log({orders:menu.size,characters:CHARACTERS.length,poses,minPads,minClearance,maxGap,maxTurn,total});

@@ -79,10 +79,16 @@ export class Snack{
   }
   render(renderer,camera,dt,options={}){
     if(!this.active)return false;
-    if(options.visible===false){this.quiet();return false}
     const {game,rig,paint}=this;
     const frozen=!!(options.photo||options.save),reduced=!!game.settings?.reduce;
     const indoor=!!options.indoor;
+    if(options.visible===false){
+      // Keep third-person/off-overlay bite timers advancing so taking a bite or
+      // sip in third-person never leaves `snack.busy` stuck true.
+      if(!rig.tick(dt,frozen)){this.clear();return false}
+      this.sound?.update(rig);
+      return false
+    }
     if(frozen||this.indoor!==undefined&&indoor!==this.indoor)this.quiet();
     this.indoor=indoor;
     if(!rig.tick(dt,frozen)){this.clear();return false}

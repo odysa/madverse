@@ -168,8 +168,20 @@ fn visitorColor(i:Vary)->vec3f{
   let body=abs(i.tile)<.5;
   let coat=select(select(0.,1.,i.tile>=-3.5),i.tint.x,body);
   if(i.tile<-.5){
-    let weave=i.uv.x*714.+.283*sin(i.uv.y*755.);
-    color=i.tint*(1.+.068*cos(weave)*(1.-smoothstep(1.782,4.661,fwidth(weave))));
+    let kind=-i.tile;
+    if(kind>3.5&&kind<4.5&&p.y>obj.shape.y-.032){return i.tint;}
+    if(kind>5.5){return i.tint;}
+    let knit=kind<1.5;
+    let tooth=select(0.,1.,kind>4.5);
+    let q=i.uv*1000.;
+    let textile=select(select(1.16,1.731,kind<2.5),.714,knit);
+    let line=mix(q.x,q.y,tooth)*textile;
+    let resolve=1.-smoothstep(1.782,4.661,fwidth(line));
+    let stitch=cos(line+.283*sin(q.y*.755));
+    let pull=sin(line*.5+.263);
+    let fleck=cos(line*1.89+q.y*1.08);
+    let ridge=stitch*select(.026,.093,knit)+.033*pull+.043*fleck;
+    color=i.tint*(1.+resolve*(ridge+.221*tooth*stitch));
   }else if(body){
     let dye=poses[u32(obj.extra.x)];
     color=mix(color,(dye*vec4f(color,0.)).xyz,i.tint.x)*i.tint.y;
@@ -199,22 +211,82 @@ fn visitorColor(i:Vary)->vec3f{
     color=mix(color,band,max(coat,arm*step(.36,along)*step(along,wrist)));
     if(body&&along>wrist){color=mix(color,vec3f(.036),arm);}
   }
-  return color*(.755+.245*smoothstep(-.012,.057,p.y));
+  let neckline=(1.-smoothstep(.092,.178,abs(p.x)))*(1.-smoothstep(.001,.048,abs(p.y-obj.shape.y+.164)));
+  return color*(.755+.245*smoothstep(-.012,.057,p.y))*(1.-.081*neckline);
 }
 fn visitorSurface(i:Vary,n:vec3f,range:f32)->vec4f{
   let detail=1.-smoothstep(1.73,10.813,range);
-  if(detail<=0.||i.tile<-.5){return vec4f(n,.81);}
+  if(i.tile<-.5){
+    let kind=-i.tile;
+    if(kind>5.5){return vec4f(n,.284);}
+    if(kind>3.5&&kind<4.5&&i.local.y>obj.shape.y-.032){return vec4f(n,.408);}
+    return vec4f(n,select(.846,.362,kind>4.5));
+  }
+  if(detail<=0.){return vec4f(n,.81);}
   let info=textureSample(roomLight,clamped,i.uv).rgb;
-  let a=cross(dpdy(i.world),n);
-  let b=cross(n,dpdx(i.world));
-  let s=dpdx(i.uv);
-  let t=dpdy(i.uv);
-  let tangent=a*s.x+b*t.x;
-  let bitangent=a*s.y+b*t.y;
-  let unit=sign(dot(a,dpdx(i.world)))*inverseSqrt(max(1e-14,max(dot(tangent,tangent),dot(bitangent,bitangent))));
+  let stx=dpdx(i.uv);
+  let sty=dpdy(i.uv);
+  let dx=dpdx(i.world);
+  let dy=dpdy(i.world);
+  var t=dx*sty.y-dy*stx.y;
+  var b=dy*stx.x-dx*sty.x;
+  let ori=sign(stx.x*sty.y-stx.y*stx.x);
+  t-=n*dot(t,n);
+  b-=n*dot(b,n);
+  t*=ori*inverseSqrt(max(1e-17,dot(t,t)));
+  b*=ori*inverseSqrt(max(1e-17,dot(b,b)));
   let strength=mix(.241,.839,detail)*select(1.,.09,i.tile>1.5)*select(1.,1.-i.tint.z,i.tile>.5);
-  let tilt=strength*(2.*info.xy-1.);
-  return vec4f(normalize(n+unit*(tilt.x*tangent+tilt.y*bitangent)),max(.316,info.b));
+  let offset=2.*info.xy-1.;
+  let z=sqrt(max(.157,1.-dot(offset,offset)));
+  return vec4f(normalize(n*z+(t*offset.x+b*offset.y)*strength),max(.316,info.b));
+}
+fn visitorOutdoorGlow(i:Vary,base:vec3f,lin:vec3f,n:vec3f,v:vec3f,sunDir:vec3f,sh:f32,range:f32)->vec3f{
+  let detail=1.-smoothstep(2.2,11.5,range);
+  let day=1.-frame.climate.w;
+  if(detail<=0.||day<=.001){return vec3f(0.);}
+  let head=select(0.,1.,i.tile>.5);
+  let cutout=select(0.,1.,i.tile>1.5);
+  let face=head-cutout;
+  let cornea=face*i.tint.z;
+  let eyeWet=cornea*(1.-obj.coach.x);
+  let cheek=face*(1.-cornea)*smoothstep(obj.shape.z-.108,obj.shape.z-.042,i.local.z);
+  let pigment=smoothstep(.024,.124,base.r-base.b)*smoothstep(-.014,.032,base.g-base.b);
+  let exposed=select(0.,i.tint.z,abs(i.tile)<.5);
+  let skin=max(cheek,exposed)*pigment*smoothstep(.124,.291,base.r);
+  let fringe=smoothstep(obj.shape.y+.047,obj.shape.y+.084,i.local.y);
+  let hair=max(cutout,face*max(fringe,(1.-pigment)*(1.-cheek)*(1.-cornea)));
+  let faceLight=face*(1.-hair);
+  let facing=dot(n,sunDir);
+  let front=saturate(facing);
+  let opposite=saturate(-facing);
+  let sunPower=keyRadiance();
+  let soft=1.-sh*smoothstep(-.203,.597,facing);
+  let rim=pow(1.-saturate(dot(n,v)),3.);
+  let refl=reflect(-v,n);
+  let skylight=smoothstep(.016,.94,refl.y);
+  // Warm linear-space skin subsurface bounce + facial shadow lift so faces
+  // stay lifelike and dimensional under sunlight and tree shade.
+  let bounce=mix(vec3f(.135,.105,.082),vec3f(.085,.062,.048),head);
+  var out=lin*skin*soft*bounce*(.92-.12*n.y)*day;
+  out+=lin*vec3f(.135,.102,.078)*faceLight*(1.-sh)*(.42+.58*rim)*day;
+  out+=lin*vec3f(.125,.068,.042)*faceLight*sh*(1.-front)*(.48+.52*rim)*sunPower;
+  out+=vec3f(.038,.013,.006)*skin*opposite*sh*rim*sunPower;
+  // Grazing fabric/hair warmth and anisotropic hair sheen.
+  let coatWeight=select(0.,i.tint.x,abs(i.tile)<.5);
+  let edge=(.014*coatWeight+.052*hair)*rim;
+  out+=vec3f(1.,.817,.61)*edge*(.22+.36*sh)*sunPower*day;
+  if(head>.5){
+    let sheen=pow(saturate(dot(refl,sunDir)),13.);
+    out+=lin*hair*(.11*sheen*sh*sunPower+.036*skylight*day);
+    if(eyeWet>0.){
+      let horizon=saturate(dot(refl,normalize(vec3f(-.26,.69,-.54))));
+      let window=saturate(dot(refl,normalize(vec3f(-.28,.317,.793))));
+      out+=eyeWet*(vec3f(.55,.49,.42)*pow(sheen,4.)*sh*sunPower+
+        vec3f(.09,.12,.15)*pow(horizon,36.)*day+vec3f(.045,.06,.075)*skylight*day+
+        vec3f(.16,.18,.19)*pow(window,44.)*soft*day);
+    }
+  }
+  return out*detail;
 }
 fn portrait(i:Vary,base:vec3f,n:vec3f,v:vec3f,rough:f32)->vec3f{
   let key=normalize(vec3f(.47,.83,.32));

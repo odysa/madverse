@@ -32,7 +32,7 @@ func TestProfileNames(t *testing.T) {
 			t.Errorf("accepted %q", s)
 		}
 	}
-	for _, id := range []string{"", "f04", "f05", "f07", "f09", "f14", "m04", "m06", "m07", "m09", "m11", "m16", "m17", "m20"} {
+	for _, id := range []string{"", "f04", "f05", "f07", "f09", "f14", "f21", "f22", "m04", "m06", "m07", "m09", "m11", "m16", "m17", "m20", "m21", "m22"} {
 		if !validCharacter(id) {
 			t.Errorf("unknown character %q", id)
 		}

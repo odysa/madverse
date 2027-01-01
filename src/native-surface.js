@@ -54,6 +54,7 @@ export function classify(material,geometry,object){
   const waterfront=waterfrontKind(material,a,object);
   if(waterfront)return {kind:waterfront,waterfront:true,transparent:material.transparent};
   if(u.pantry)return {kind:64,transparent:material.transparent};
+  if(material.userData?.roomSnack)return {kind:68,extra:[material.userData.roomService?1:0,0,0,0],transparent:false};
   if(u.hot&&u.source&&u.progress)return {kind:65,transparent:true};
   if(u.moves)return {kind:62,transparent:material.transparent};
   if(object.userData?.motoShadow)return {kind:63,transparent:true};
@@ -824,7 +825,9 @@ fn surface(i:Vary,front:bool)->vec4f {
   let view=delta/dist;
   var n=normalize(i.normal);
   if(dot(n,view)<0.){n=-n;}
+  let geomN=n;
   if(k==64){return snackFinish(i,id,n,view,front);}
+  if(k==68){return roomSnackFinish(i,n,view);}
   if(k==62){return machineFinish(i,id,n,view);}
   let sunDir=frame.dir.xyz;
   let cloud=frame.climate.x;
@@ -1073,6 +1076,7 @@ fn surface(i:Vary,front:bool)->vec4f {
     color=visitorColor(i);
     let relief=visitorSurface(i,n,dist);
     n=relief.xyz;rough=relief.w;
+    if(i.tile< -5.5){metal=.72;}
     if(obj.coach.w>.5){return vec4f(portrait(i,color,n,view,rough),1.);}
   }else if(k==31){
     if(i.tile> -.5){
@@ -1492,9 +1496,10 @@ fn surface(i:Vary,front:bool)->vec4f {
     }
   }
   var sh=1.;
-  let shOffset=select(select(vec3f(0.),.027*n,id== -30),.11*n,k==31);
-  if(frame.sun.w>0.){sh=visibility(point+shOffset,n);}
-  if(k==8&&obj.extra.w>.5){sh=sliceShadow(0u,point,n);}
+  let shN=select(n,geomN,k==8);
+  let shOffset=select(select(vec3f(0.),.027*shN,id== -30),.11*shN,k==31);
+  if(frame.sun.w>0.){sh=visibility(point+shOffset,shN);}
+  if(k==8&&obj.extra.w>.5){sh=sliceShadow(0u,point,shN);}
   if(map>=0&&dist<74.){
     let rel=microNormal(i,n,uv,map,.71*(1.-smoothstep(13.,74.,dist)));
     n=rel.xyz;rough=mix(rough,rel.w,.59);
@@ -1577,6 +1582,9 @@ fn surface(i:Vary,front:bool)->vec4f {
   }
   if(k==66){
     glow=buckyVelvet(lin,n,view,sunDir,sh,buckySheen);
+  }
+  if(k==8){
+    glow=visitorOutdoorGlow(i,color,lin,n,view,sunDir,sh,dist);
   }
   // Use the same extinction coefficient per metre as the GL path. Keep
   // visibility independent of wet or snow-covered ground.

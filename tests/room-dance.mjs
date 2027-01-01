@@ -7,7 +7,7 @@ import * as T from 'three';
 import {CHARACTERS} from '../src/characters.js';
 import {People} from '../src/people.js';
 import {Company} from '../src/room-avatars.js';
-import {DANCES,DANCE_MS,danceBeat} from '../src/room-dance.js';
+import {DANCES,DANCE_CLIPS,DANCE_MS,danceBeat,sampleClip} from '../src/room-dance.js';
 import {decodeVisitors} from '../src/visitor-library.js';
 import {parts,position} from './visitor-skin.mjs';
 
@@ -37,7 +37,25 @@ const shoes=actor=>sides.map(s=>actor.matrices[s+'shoe']);
 const fresh=kind=>peer.dance={kind,started:start};
 assert.deepEqual(DANCES.map(v=>v.kind),['step','twist','groove']);
 assert.equal(DANCE_MS,4800);
-const stats={poses:0,wristSpeed:0,hipSpeed:0,minSole:1,maxSole:-1,tipSlip:0};
+for(const {kind} of DANCES){
+  const clip=DANCE_CLIPS[kind];
+  assert(clip,'keyframed clip for '+kind);
+  for(const [name,track] of Object.entries(clip)){
+    const startVal=sampleClip(track,0),endVal=sampleClip(track,8);
+    assert(Math.abs(startVal-endVal)<1e-6,`${kind}.${name} loop mismatch ${startVal} vs ${endVal}`);
+    let lo=Infinity,hi=-Infinity;
+    for(let b=0;b<=8;b+=.25){
+      const v=sampleClip(track,b);
+      assert(Number.isFinite(v),`${kind}.${name} non-finite at beat ${b}`);
+      lo=Math.min(lo,v);hi=Math.max(hi,v)
+    }
+    assert(hi-lo>.01,`${kind}.${name} flat keyframe track`)
+  }
+}
+const stats={poses:0,wristSpeed:0,hipSpeed:0,minSole:1,maxSole:-1,tipSlip:0,
+  maxShoulderDeg:0,minShoulderDet:9,maxShoulderGap:0};
+const qTorso=new T.Quaternion(),qArm=new T.Quaternion(),mRot=new T.Matrix4(),mBlend=new T.Matrix4();
+const shoulderRef=new T.Vector3(),pTorso=new T.Vector3(),pArm=new T.Vector3();
 for(const {id} of CHARACTERS){
   peer.character=id;
   delete peer.dance;
@@ -88,6 +106,24 @@ for(const {id} of CHARACTERS){
         assert(wrist[i].distanceTo(point(m.head))>.22,'hand through face');
         const ankle=point(shoe),knee=point(m[s+'shin']);
         assert(Math.abs(knee.distanceTo(ankle)-.447)<.001,'disconnected lower leg')
+      }
+      // Verify shoulder-socket continuity and non-collapsing LBS blend across
+      // every dance pose (prevents candy-wrapper arm detachment on raised arms).
+      const pose=a.visitor.pose;
+      qTorso.setFromRotationMatrix(mRot.extractRotation(pose[1]));
+      for(const [j,side] of [[6,'R'],[11,'L']]){
+        qArm.setFromRotationMatrix(mRot.extractRotation(pose[j]));
+        const deg=qTorso.angleTo(qArm)*180/Math.PI;
+        stats.maxShoulderDeg=Math.max(stats.maxShoulderDeg,deg);
+        assert(deg<125,`${kind} ${id} ${side} shoulder over-rotated ${deg.toFixed(1)} deg`);
+        for(let k=0;k<16;k++)mBlend.elements[k]=.5*pose[1].elements[k]+.5*pose[j].elements[k];
+        const det=mBlend.determinant();
+        stats.minShoulderDet=Math.min(stats.minShoulderDet,det);
+        assert(det>.35,`${kind} ${id} ${side} shoulder LBS collapse det=${det.toFixed(3)}`);
+        shoulderRef.fromArray(a.visitor.asset.joints[side+' UpperArm']);
+        const gap=pTorso.copy(shoulderRef).applyMatrix4(pose[1]).distanceTo(pArm.copy(shoulderRef).applyMatrix4(pose[j]));
+        stats.maxShoulderGap=Math.max(stats.maxShoulderGap,gap);
+        assert(gap<.01,`${kind} ${id} ${side} shoulder socket gap ${gap.toFixed(4)}m`)
       }
       last={hip,wrist,feet:shoes(a).map(m=>point(m)),soleHeights};
       stats.poses++

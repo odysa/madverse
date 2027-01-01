@@ -1,6 +1,7 @@
 // A serving is local to the existing visitor. The same item can be shared
 // by many hands without loading the first-person rig, its maps or its sounds.
 import {Vector3 as V,Matrix4 as M,Quaternion as Q,Euler,Mesh} from 'three';
+import {baseCharacter} from './characters.js';
 import {clamp} from './geo.js';
 import {portion,snackFinish} from './room-snack-art.js';
 
@@ -70,13 +71,28 @@ function serve(actor,state,hand,lift,time,t){
   const {mesh,spec}=state,{position:p,quaternion:q}=mesh;
   const {tool,sip,flat,narrow}=spec;
   const sway=actor.u.motion.value.y,seat=actor.seated;
+  const body=actor.matrices.body,be=body.elements;
+  // Extract torso heading (yaw) and forward lean so held items track the
+  // shoulder & chest naturally during walks, sprints and turns, while drinks
+  // remain gimbal-leveled upright so they never tilt or spill.
+  const bodyYaw=Math.atan2(be[8],be[10]);
+  const carryYaw=bodyYaw*(1-lift)*.65;
+  const cy=Math.cos(carryYaw),sy=Math.sin(carryYaw);
+  const striding=actor.striding?1:0;
   const high=seat?Math.max(neck.y-.25,actor.tableHeight+.167):neck.y-.324;
   const wave=.009*Math.sin(time*2.58+actor.style);
-  p.set(-.149+neck.x*.34+wave,high+.009*sway,neck.z+(seat?.328:.345)+wave);
+  const localX=-.149+wave;
+  const localZ=(seat?.328:.345)+wave;
+  p.set(
+    neck.x*.34+localX*cy+localZ*sy,
+    high+.009*sway-.008*striding*(1-lift),
+    neck.z-localX*sy+localZ*cy
+  );
   const pitch=sip?spec.tilt*(.51+.49*smooth((t-.29)/.319)):spec.tilt??-.029;
   const rest=flat?.213:tool||sip?-.01:-.144;
-  const yaw=.099-.241*lift+(flat?.252*(1-lift):0);
-  q.setFromEuler(euler.set(rest+(pitch-rest)*lift,yaw,flat?-.081*(1-lift):wave));
+  const yaw=.099-.241*lift+(flat?.252*(1-lift):0)+carryYaw*(sip?.35:.65);
+  const rollCarry=flat?-.081*(1-lift):sip?wave*.35:wave;
+  q.setFromEuler(euler.set(rest+(pitch-rest)*lift,yaw,rollCarry));
   if(tool){
     p.y+=.078*lift;
     p.x+=.034*lift
@@ -92,7 +108,7 @@ function serve(actor,state,hand,lift,time,t){
   const support=flat?1.536:tumbler?.752:1.095;
   rotation.multiply(turn.setFromEuler(euler.set(-.163*lift,.427+(support-.427)*lift,flat?Math.PI/2:0)));
   const large=actor.character[0]==='m';
-  const across=narrow?(large?.066:.061):large?.08:actor.character==='f07'?.074:.07;
+  const across=narrow?(large?.066:.061):large?.08:baseCharacter(actor.character)==='f07'?.074:.07;
   const back=narrow?(large?-.036:-.044):-.042;
   const adjust=state.kind==='pizza'?(large?.007:.013-.006*lift):flat?.01*lift:0;
   wrist.set(-across,flat?0:-.012-.009*lift,back+adjust).applyQuaternion(rotation).add(p);

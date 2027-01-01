@@ -64,7 +64,7 @@ export async function pipelines(d,game,format){
     // unspecialized uber-shader expands to ~467 KB MSL and crashes Apple M3's
     // Metal compiler. Pre-warm common finite opaque/transparent kinds in
     // parallel, and lazily compile any remaining specialized kind on demand.
-    const hot=[0,1,2,3,4,5,7,8,9,10,11,12,13,14,19,20,21,24,25,26,27,28,29,31,66];
+    const hot=[0,1,2,3,4,5,7,8,9,10,11,12,13,14,19,20,21,24,25,26,27,28,29,31,66,68];
     const clearKinds=full?[0,8,9,10,11,12,13,15,16,17,18,24,25,30,60,61,67]:[0];
     const variants=hot.map(surfaceKind=>
       pipeline('Surface '+surfaceKind,main,'vertex','fragment','less-equal',true,undefined,{surfaceKind},count)

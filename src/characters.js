@@ -14,8 +14,16 @@ export const CHARACTERS=[
   {id:'m06',name:'Red henley',style:7},
   {id:'m09',name:'Blue sweatshirt',style:21},
   {id:'m17',name:'Track jacket and cap',style:7},
-  {id:'m20',name:'Mendota hoodie',style:21}
+  {id:'m20',name:'Mendota hoodie',style:21},
+  {id:'f21',name:'Cream puffer',style:13,base:'f05'},
+  {id:'m21',name:'Badger hoodie',style:21,base:'m20'},
+  {id:'f22',name:'Camel coat',style:3,base:'f07'},
+  {id:'m22',name:'Heather waffle',style:7,base:'m06'}
 ];
+export const CHARACTER_VARIANTS=Object.fromEntries(
+  CHARACTERS.filter(c=>c.base).map(c=>[c.id,c.base])
+);
+export const baseCharacter=id=>CHARACTER_VARIANTS[id]||id;
 const DEFAULTS=4;
 export const isCharacter=id=>CHARACTERS.some(c=>c.id===id);
 export const characterStyle=id=>CHARACTERS.find(c=>c.id===id).style;

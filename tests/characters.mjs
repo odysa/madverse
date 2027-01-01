@@ -4,12 +4,16 @@ import {strict as assert} from 'node:assert';
 import {readdirSync,readFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
 import * as T from 'three';
-import {CHARACTERS,defaultCharacter,isCharacter} from '../src/characters.js';
+import {CHARACTERS,CHARACTER_VARIANTS,baseCharacter,defaultCharacter,isCharacter} from '../src/characters.js';
 import {limbGeometry} from '../src/character-limbs.js';
 import {SailingBoat} from '../src/sailing-boat.js';
 import {decodeVisitors} from '../src/visitor-library.js';
 
 assert(!isCharacter('nobody')&&!isCharacter(undefined));
+for(const id of ['f21','m21','f22','m22']){
+  assert(isCharacter(id),`${id} is selectable`);
+  assert(CHARACTER_VARIANTS[id]&&isCharacter(baseCharacter(id)),`${id} maps to valid base character`)
+}
 assert.equal(new Set([0,1,2,3].map(defaultCharacter)).size,4,'four friends start out different');
 const portraits=readdirSync('public/art/characters').map(f=>f.replace('.webp','')).sort();
 assert.deepEqual(portraits,CHARACTERS.map(c=>c.id).sort(),'one portrait each');
@@ -29,7 +33,7 @@ function openEdges({index,attributes:{position}},centre,radius){
   return [...edges.values()].filter(a=>p.fromBufferAttribute(position,a).distanceTo(centre)<radius).length
 }
 for(const {id} of CHARACTERS){
-  const asset=visitors.get(id),full=asset.geometry.index.count;
+  const asset=visitors.get(id)||visitors.get(baseCharacter(id)),full=asset.geometry.index.count;
   assert(asset,`${id} has a model`);
   for(const part of ['arms','legs']){
     const geometry=limbGeometry(asset,part),{index,attributes}=geometry;

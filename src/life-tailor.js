@@ -464,7 +464,7 @@ function neckline(m,coat,style,n,hoodie){
   return scarf?.28:open?.393:.609
 }
 export function jacket(m,coat,bag,style,high,seated=false){
-  const n=high?20:12;
+  const n=high?24:12;
   const puff=style%4===0,hoodie=style%4===3||style%5===2;
   const waist=style%3===1?.161:.174;
   const outer=hoodie?fleece:puff?nylon:cloth;
@@ -511,7 +511,7 @@ export function jacket(m,coat,bag,style,high,seated=false){
   if(!seated&&style%7!==0)backpack(m,bag,high,style)
 }
 export function leg(m,pants,style,side,shin,high){
-  const n=high?13:8;
+  const n=high?16:8;
   const sec=shin?[
     [0,.065,.067,0,.9],[.026,.066,.068,0,.81],[.053,.064,.071,.002,1.01],
     [.087,.064,.07,.006,.96],[.143,.064,.072,.009,.97],[.192,.061,.069,.01,1.01],
@@ -529,7 +529,7 @@ export function leg(m,pants,style,side,shin,high){
   if(high&&shin)sew(m,[[.413,.056,.062,.001,.87],[.423,.057,.063,.001,1.1],[.447,.054,.059,.001,.83]],n,pants,denim,style,.002)
 }
 export function sleeve(m,coat,style,side,fore,high){
-  const n=high?13:8;
+  const n=high?16:8;
   const sec=fore?[
     [0,.061,.063,0,.87],[.018,.058,.064,0,.77],[.041,.064,.067,0,1.06],
     [.063,.059,.063,0,.93],[.104,.063,.064,0,1.01],[.146,.06,.061,0,1.06],
@@ -551,7 +551,7 @@ export function sleeve(m,coat,style,side,fore,high){
       n,shade(coat,.86),knit,0,.0009)
 }
 export function trainer(m,color,style,high){
-  const n=high?16:10;
+  const n=high?18:10;
   const soles=style%3===0?0xbfa482:0xd7d6cd;
   sew(m,[[-.082,.053,.131,.062,.47],[-.076,.059,.142,.066,.88],[-.069,.061,.145,.066,.94]],n,0x434142,rubber,0,0,.739);
   sew(m,[[-.071,.061,.143,.065,.82],[-.065,.062,.145,.066,1.05],[-.046,.061,.144,.065]],n,soles,rubber,0,0,.733);

@@ -259,5 +259,8 @@ void main(){
   #endif
 }`;
 export function snackFinish(game){
-  return material(game.light.u,vertex,fragment,{defines:game.interior?{ROOM_SERVICE:1}:{}})
+  const mat=material(game.light.u,vertex,fragment,{defines:game.interior?{ROOM_SERVICE:1}:{}});
+  mat.userData.roomSnack=true;
+  mat.userData.roomService=!!game.interior;
+  return mat
 }

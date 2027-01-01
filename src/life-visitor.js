@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {clamp} from './geo.js';
+import {baseCharacter} from './characters.js';
 import {build,jacketLength} from './life-tailor.js';
 import {visitorMaterial} from './life-visitor-material.js';
 
@@ -89,13 +90,36 @@ function palette(asset,actor){
   const dye=actor.shoreSlot!=null?shoreDyes[actor.shoreSlot]:
     cast[style]===asset.id?dyes[style]:null;
   const matrix=new T.Matrix3();
-  if(actor.character||!dye)return matrix;
+  if(actor.character||asset.base||!dye)return matrix;
   if(dye.length===3)return matrix.set(dye[0],0,0,0,dye[1],0,0,0,dye[2]);
   return matrix.set(...dye)
 }
+// When synthesized variant atlases are loaded in the browser, mix diverse
+// East/South/Southeast Asian students naturally across campus walkways and
+// the Memorial Union shoreline without perturbing raw 13-model unit tests.
+const crowdVariants={4:'f21',8:'m21',14:'f22',18:'m22'};
+const shoreVariants={2:'f21',6:'m21',9:'f22',12:'m22'};
+const variantAliases=new WeakMap();
+function resolveCharacter(visitors,id){
+  if(!visitors)return undefined;
+  const direct=visitors.get(id);
+  if(direct)return direct;
+  const baseId=baseCharacter(id);
+  const base=baseId!==id?visitors.get(baseId):null;
+  if(!base)return undefined;
+  let cache=variantAliases.get(visitors);
+  if(!cache)variantAliases.set(visitors,cache=new Map());
+  if(!cache.has(id))cache.set(id,{...base,id,base:baseId});
+  return cache.get(id)
+}
 export function visitorFor(light,agent){
-  if(agent.character)return light.visitors?.get(agent.character);
-  const id=(agent.seated&&!agent.remoteChair&&guests[agent.style])||shoreline[agent.shoreSlot]||cast[agent.wardrobe??agent.style];
+  if(agent.character)return resolveCharacter(light.visitors,agent.character);
+  const style=agent.wardrobe??agent.style;
+  const shoreAlt=agent.shoreSlot!=null&&shoreVariants[agent.shoreSlot];
+  if(shoreAlt&&light.visitors?.has(shoreAlt))return light.visitors.get(shoreAlt);
+  const crowdAlt=!agent.seated&&crowdVariants[style];
+  if(crowdAlt&&light.visitors?.has(crowdAlt))return light.visitors.get(crowdAlt);
+  const id=(agent.seated&&!agent.remoteChair&&guests[agent.style])||shoreline[agent.shoreSlot]||cast[style];
   return light.visitors?.get(id)
 }
 
@@ -194,20 +218,21 @@ function harness(asset,style,inverse){
     const p=ray.at(d+.011,hit);
     path.push([p.x,p.y,p.z,r,x||.257,y,z]);
   };
-  const narrow=asset.id[0]==='f',mid=narrow?.314:.35,depth=narrow?-.049:-.017;
+  const baseId=baseCharacter(asset.id);
+  const narrow=baseId[0]==='f',mid=narrow?.314:.35,depth=narrow?-.049:-.017;
   for(const [x,angle,r] of [[.106,-.815,.02],[.109,-.485,.025],[.112,-.187,.026],[.117,.097,.026],
     [.117,.363,.025],[.111,.638,.025],[.108,1.098,.024],[.116,1.58,.021]])
   {
     // Over a loose hood, route the upper webbing outside its folded
     // edge. Return to the measured chest line before the hand grip.
-    const wide=asset.id==='m04'?.048:asset.id==='m20'?.028:asset.id==='m17'?.019:
-      asset.id==='f04'?.014:0;
+    const wide=baseId==='m04'?.048:baseId==='m20'?.028:baseId==='m17'?.019:
+      baseId==='f04'?.014:0;
     const ease=1-Math.min(1,Math.abs(angle+.013)/.975)**2;
     place(x+wide*ease,mid,depth,0,Math.cos(angle),Math.sin(angle),r,.117)
   }
   for(const [y,angle] of [[.27,.517],[.24,.864],[.211,1.39],[.188,1.954],[.164,2.492],[.138,2.968]])
     place(.072,y,-.013,Math.sin(angle),0,Math.cos(angle),.014,.061);
-  if(asset.id==='m04'){
+  if(baseId==='m04'){
     // One probe also catches the standing edge of the hood. Constrain
     // this point to the padded shoulder just under the folded edge.
     path[3][1]=Math.min(path[3][1],.5*(path[2][1]+path[4][1])+.033)
@@ -218,7 +243,7 @@ function harness(asset,style,inverse){
   // Roll the palm onto the padding at the height of the curled fingers.
   // The angle follows the front slope of the fitted strap. Three hand shapes
   // need a small extra correction for the length of the fingers.
-  const bias=asset.id==='m09'?.061:asset.id==='f14'?-.036:asset.id==='f09'?-.014:0;
+  const bias=baseId==='m09'?.061:baseId==='f14'?-.036:baseId==='f09'?-.014:0;
   const palmRoll=.117+4.5*(high[2]-low[2])+bias;
   const fit={path,buckle,palmRoll};
   cache.set(style,fit);return fit
@@ -342,9 +367,10 @@ export function placeLimb(target,bind,a,b,length,across){
 export class Visitor{
   constructor(asset,actor){
     this.asset=asset;
-    if(actor.ride||actor.recumbent)this.helmet=helmets[asset.id];
-    if(actor.seated)this.seating=seating[asset.id];
-    if(actor.coffee&&(!actor.seated||asset.id==='m17'))this.cup=new V();
+    const baseId=baseCharacter(asset.id);
+    if(actor.ride||actor.recumbent)this.helmet=helmets[baseId];
+    if(actor.seated)this.seating=seating[baseId];
+    if(actor.coffee&&(!actor.seated||baseId==='m17'))this.cup=new V();
     const style=actor.wardrobe??actor.style;
     const inv=this.bind=[],pose=this.pose=Array.from({length:15},()=>new M());
     const read=name=>new V(...asset.joints[name]);

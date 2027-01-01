@@ -235,8 +235,34 @@ fn sceneVertex(v:Vertex)->Vary{
   if(obj.fade.w>0.){m=m*mat4x4f(v.x,v.y,v.z,v.t);}
   if(kind==8.&&obj.fade.y>0.){return visitorVertex(v,m);}
   var tint=v.coat.rgb;
+  var p=deform(v.p,v.n.xyz,v.coat.w,v.uv,v.hinge.xyz);
+  var n=v.n.xyz;
   if(obj.fade.y>0.&&(kind==14.||kind==62.)){
-    m=m*poses[u32(obj.fade.y)-1u+u32(round(v.hinge.x))];
+    let baseIdx=u32(obj.fade.y)-1u;
+    let j=u32(round(v.hinge.x));
+    var rig=poses[baseIdx+j];
+    // Smooth two-bone seam blending at elbows and knees for procedural figures
+    // (kind 14), matching life-surface.js skinVertex so joints never crease.
+    if(kind==14.&&j>=3u&&j<=12u&&j!=5u&&j!=10u){
+      let knee=j==3u||j==4u||j==8u||j==9u;
+      let upper=j==3u||j==6u||j==8u||j==11u;
+      let segLen=select(.31,.459,knee);
+      let u=p.y-select(0.,segLen,upper);
+      let span=select(.066,.073,knee);
+      if(abs(u)<span){
+        let a=poses[baseIdx+select(j-1u,j,upper)];
+        let b=poses[baseIdx+select(j,j+1u,upper)];
+        let w=smoothstep(-span,span,u);
+        let pa=(a*vec4f(p.x,u+segLen,p.z,1.)).xyz;
+        let pb=(b*vec4f(p.x,u,p.z,1.)).xyz;
+        let na=(a*vec4f(n,0.)).xyz;
+        let nb=(b*vec4f(n,0.)).xyz;
+        p=mix(pa,pb,w);
+        n=normalize(mix(na,nb,w));
+        rig=mat4x4f(vec4f(1.,0.,0.,0.),vec4f(0.,1.,0.,0.),vec4f(0.,0.,1.,0.),vec4f(0.,0.,0.,1.));
+      }
+    }
+    m=m*rig;
   }else if(obj.fade.y>0.){
     let index=u32(obj.fade.y)-1u;
     let pair=vec2u(v.hinge.xy);
@@ -249,8 +275,6 @@ fn sceneVertex(v:Vertex)->Vary{
     m=m*rig;
     tint=vec3f(1.);
   }
-  var p=deform(v.p,v.n.xyz,v.coat.w,v.uv,v.hinge.xyz);
-  var n=v.n.xyz;
   if(kind==7.){
     if(obj.ride.y>.5&&v.coat.w==10.){var hidden:Vary;hidden.pos=vec4f(2.,2.,2.,1.);return hidden;}
     let rider=riderPoint(v.p,n,v.coat.w,v.hinge.x);

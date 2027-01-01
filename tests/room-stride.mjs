@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
 import * as T from 'three';
-import {CHARACTERS} from '../src/characters.js';
+import {CHARACTERS,baseCharacter} from '../src/characters.js';
 import {People} from '../src/people.js';
 import {Company} from '../src/room-avatars.js';
 import {decodeVisitors} from '../src/visitor-library.js';
@@ -54,8 +54,9 @@ const stats={skate:0,low:1,high:-1,handSpeed:0,steps:{}};
 
 for(const {id} of CHARACTERS)for(const [name,forward,side] of [['walk',WALK,0],['run',RUN,0],['back',-1.6,0],['left',0,-WALK],['right',0,WALK]]){
   peer.character=id;place();
-  const soles=parts(go(1,forward,side),5,10).filter(i=>visitors.get(id).geometry.attributes.position.getY(i)<.053);
-  const foot=soles.map(i=>visitors.get(id).geometry.attributes.jointIds.getX(i)===5?0:1);
+  const asset=visitors.get(id)||visitors.get(baseCharacter(id));
+  const soles=parts(go(1,forward,side),5,10).filter(i=>asset.geometry.attributes.position.getY(i)<.053);
+  const foot=soles.map(i=>asset.geometry.attributes.jointIds.getX(i)===5?0:1);
   let last,steps=0,down=[true,true],spread=0;
   go(1.5,forward,side,actor=>{
     const label=`${id} ${name}`;joined(actor,label);

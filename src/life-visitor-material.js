@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {baseCharacter} from './characters.js';
 import {common,cutoutMaterial} from './light.js';
 import {physicallyBased} from './surface.js';
 
@@ -488,6 +489,7 @@ export function race(shader,jacket){
 }
 
 export function visitorMaterial(asset,rig,actor,coat,{cup,helmet,fit,bind}){
+  const baseId=baseCharacter(asset.id);
   const [x,y,z]=asset.joints.REye;
   const grip=side=>{
     if(actor.ride)return 1;
@@ -502,11 +504,11 @@ export function visitorMaterial(asset,rig,actor,coat,{cup,helmet,fit,bind}){
       fit?fit.path[6][0]/bind[1].elements[0]:0)},
     cup:{value:cup||new T.Vector3()},
     seatedScale:{value:actor.seated?actor.scale:0},seatHeight:{value:actor.seatHeight??.463},
-    apron:{value:actor.counter?(asset.id==='f09'?2:1):0},
+    apron:{value:actor.counter?(baseId==='f09'?2:1):0},
     hipY:{value:asset.joints.Pelvis[1]},eye:{value:new T.Vector3(Math.abs(x),y,z)},
     // The masks follow each cuff and hem. Keep the legacy dye fade
     // underneath them, including the split hem of the long shell.
-    coatY:{value:asset.id==='f09'?.682:.815},
+    coatY:{value:baseId==='f09'?.682:.815},
     coat:{value:coat},
     knuckle:{value:new T.Vector3(...asset.joints['R Finger2'])},
     grasp:{value:new T.Vector2(grip(-1),grip(1))}
@@ -517,7 +519,7 @@ export function visitorMaterial(asset,rig,actor,coat,{cup,helmet,fit,bind}){
   const attrs=asset.geometry?.attributes;
   if(attrs?.region?.getX(0)===0&&attrs.mimic?.getZ(0)===0){
     shader.defines.LEGACY_VISITOR=1;
-    shader.uniforms.cuff={value:new T.Vector2(...(cuffs[asset.id]||[0,0]))}
+    shader.uniforms.cuff={value:new T.Vector2(...(cuffs[baseId]||[0,0]))}
   }
   // Projected size controls the detail level, including in photo mode.
   // Keep both linked programs in the same Three material, which owns

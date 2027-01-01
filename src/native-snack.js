@@ -350,4 +350,78 @@ fn snackFinish(i:Vary,id:i32,n:vec3f,v:vec3f,front:bool)->vec4f{
   color*=ao*mix(1.,obj.coach.y,.519);
   return vec4f(color*color,1.);
 }
+fn roomSnackRidge(uv:vec2f)->f32{
+  let q=abs(fract(uv)-.5);
+  let line=1.-smoothstep(vec2f(.28),vec2f(.49),q);
+  return 1.-line.x*line.y;
+}
+fn roomSnackFinish(i:Vary,n:vec3f,v:vec3f)->vec4f{
+  let surface=i.tile;
+  var albedo=i.tint;
+  let edge=pow(1.-saturate(dot(v,n)),3.);
+  var gloss=.049;
+  let reflection=reflect(-v,n);
+  let pitch=length(fwidth(i.local));
+  let detail=1.-smoothstep(.001,.007,pitch);
+  if(surface>.5&&surface<2.5){
+    gloss=.84;
+    if(surface>1.5){
+      albedo=mix(vec3f(.612,.173,.024),albedo,smoothstep(.006,.553,i.uv.y));
+      albedo+=vec3f(.192,.208,.028)*pow(abs(dot(v,n)),3.);
+      albedo+=vec3f(.12,.19,.137)*smoothstep(.911,1.,i.uv.y);
+      let uv=i.uv*vec2f(51.,28.);
+      let fleck=1.-smoothstep(.054,.206,length(fract(uv)-.5));
+      albedo+=.344*detail*fleck*step(.889,campusHash(floor(uv)));
+    }
+  }else if(surface>2.5&&surface<4.5){
+    let uv=i.uv*vec2f(16.,11.);
+    let cells=select(roomSnackRidge(uv),roomSnackRidge(vec2f(uv.x+uv.y,uv.x-uv.y)),surface<3.5);
+    albedo*=1.+select(-.39,.34,surface<3.5)*(cells-.41)*(.28+.72*detail);
+  }else if(surface>4.5&&surface<5.5){
+    let s=floor(i.uv*vec2f(21.,7.));
+    let odd=abs((s.x+s.y)%2.);
+    albedo=mix(albedo,vec3f(.863,.198,.126),odd*.89);
+  }else if(surface>5.5){
+    let p=i.local.xy+vec2f(.58,.85)*i.local.z;
+    let crumb=campusHash(floor(p*577.));
+    albedo*=1.+detail*(crumb-.42)*select(.134,.331,surface>6.5);
+  }
+  let inside=obj.extra.x>.5||frame.counts.w==1.;
+  let panes=pow(abs(reflection.z),19.)*(.33+.67*smoothstep(-.52,.57,reflection.y));
+  let glint=smoothstep(.947,.997,abs(dot(reflection.xz,vec2f(-.798,.603))));
+  if(inside){
+    let key=normalize(vec3f(.47,.83,.32));
+    let fill=normalize(vec3f(-.22,.31,-1.));
+    var color=albedo*(vec3f(.687,.601,.527)*(.724+.276*smoothstep(-.817,.361,n.y))
+      +vec3f(.427,.344,.266)*saturate(dot(n,key))+vec3f(.273,.311,.357)*saturate(dot(n,fill)));
+    let gleam=.41*pow(saturate(dot(reflection,key)),21.);
+    let sky=vec3f(.986,.904,.741);
+    color=mix(color,sky,gloss*(.64*edge+.279*panes+.419*glint))+gloss*gleam;
+    return vec4f(color*color,1.);
+  }
+  let sunDir=frame.dir.xyz;
+  let night=frame.climate.w;
+  let cloud=frame.climate.x;
+  let day=1.-night;
+  var sh=1.;
+  if(frame.sun.w>0.){sh=visibility(i.world,n);}
+  let lin=albedo*albedo;
+  let towards=dot(n,sunDir);
+  let key=keyRadiance()*vec3f(1.083,.962,.834)*sh;
+  let overcast=mix(vec3f(1.),vec3f(1.46,1.51,1.56),cloud);
+  let fill=mix(vec3f(.277,.317,.388)*overcast,vec3f(.009,.017,.043),night)*(.72+.33*saturate(n.y)+.11*towards);
+  var lit=lin*(fill*indirect(i.world,n)+key*pow(saturate(towards),.74)+localLights(i.world,n));
+  if(abs(surface-2.)<.5||abs(surface-6.)<.5){
+    lit+=lin*vec3f(.146,.102,.063)*(1.-sh)*day;
+  }
+  let sky=campusSky(reflection);
+  let skyLin=sky*sky*(day+.067);
+  let gleam=.77*sh*pow(saturate(dot(reflection,sunDir)),34.)*keyRadiance();
+  lit=mix(lit,skyLin,gloss*(.64*edge+.279*panes+.419*glint))+gloss*gleam;
+  let dist=length(frame.eyeTime.xyz-i.world);
+  let clearAir=mix(vec3f(.75,.83,.91),vec3f(.104,.153,.248),night);
+  let haze=1.-exp(-max(0.,dist-7.)*(.00114+frame.weather.z));
+  let fogged=mix(sqrt(max(lit,vec3f(0.))),clearAir,haze);
+  return vec4f(fogged*fogged,1.);
+}
 `;
