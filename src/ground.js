@@ -363,7 +363,9 @@ function splat(world,x,z,scale){
   // into a local material mask, keeping crosswalks and markings crisp.
   const c=document.createElement('canvas'),D=128*scale;
   c.width=c.height=D+4;
-  const ctx=c.getContext('2d');
+  // Prefer CPU rasterization for the many small, distant masks. Streaming
+  // them as accelerated canvases can crash Chrome's GPU process on Intel Arc.
+  const ctx=c.getContext('2d',scale<1?{willReadFrequently:true}:undefined);
   ctx.fillStyle='#000';ctx.fillRect(0,0,c.width,c.height);
   ctx.setTransform(scale,0,0,scale,2-scale*x,2-scale*z);
   const areas=world.areasGrid.get(x,z),roads=world.roadsGrid.get(x,z);
