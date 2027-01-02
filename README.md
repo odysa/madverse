@@ -402,6 +402,8 @@ Press **U** or tap **Drone** outdoors to see campus from the air. The flight ope
 
 ## Run the source
 
+Review the [proposed repository layout](docs/repository-layout.md) or explore the [interactive folder tree](docs/repository-layout.html). Open the HTML file locally to search for a feature and compare current paths with proposed ones.
+
 Open a terminal at the root of the cloned repository or the extracted **Madverse-source.zip** folder. Use Node.js 22.12 or later and npm. Installing the locked dependencies requires network access the first time. All game assets and the processed database are included.
 
 ```sh

@@ -1,0 +1,1000 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Madverse • Repository layout</title>
+<style>
+:root{--ink:#172e35;--light:#587078;--bg:#f5f7f6;--paper:white;--line:#dce4e3;--a:#006c5d;--ab:#e4f4ef;--b:#61489d;--bb:#f1edfa;--gold:#a05323;--gb:#fbefdf;--mono:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;font:16px/1.52 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink)}
+*{box-sizing:border-box}
+body{margin:0}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0;text-align:left}
+button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #cc7431;outline-offset:2px}
+a{color:var(--a);text-underline-offset:3px}
+code,kbd,.path{font: .91em/1.45 var(--mono);overflow-wrap:anywhere}
+code{padding:.12em .29em;background:#edf2f1;border-radius:4px}
+svg{flex:none;width:17px;height:17px;vertical-align:middle}
+header{background:#122f37;color:#fff}
+header>div{display:flex;gap:22px;align-items:center;padding:0 28px;max-width:1640px;margin:auto;height:68px}
+.brand{display:flex;gap:10px;align-items:center;font-size:18px;font-weight:670;letter-spacing:-.5px}
+.brand svg{width:30px;height:30px}
+.brand span{padding-left:14px;margin-left:6px;border-left:1px solid #507077;color:#b2c8cb;font-weight:400;font-size:15px;letter-spacing:0}
+header nav{display:flex;height:100%;gap:22px;margin:auto}
+header nav a{display:flex;align-items:center;border-bottom:3px solid transparent;text-decoration:none;color:#c4d2d4;font-size:14px;font-weight:550;padding:3px 2px 0}
+header nav a.active{color:white;border-color:#61debc}
+.status{display:flex;gap:12px;align-items:center;font:12px var(--mono);color:#bad3d6}
+.status em{background:#31464a;color:#ffd19c;font:600 12px/2 system-ui;font-style:normal;letter-spacing:.09em;padding:0 9px;border-radius:5px}
+.status a{color:inherit;text-decoration:none}
+.status a:hover{text-decoration:underline}
+#explorer{max-width:1640px;margin:auto;display:grid;grid-template-columns:clamp(290px,24vw,362px) minmax(0,1fr);align-items:start}
+aside{position:sticky;top:0;border:1px solid var(--line);border-top:none;background:var(--paper);height:calc(100dvh - 68px);min-height:400px;display:flex;flex-direction:column}
+.finder{padding:19px 15px 10px}
+.box{display:flex;align-items:center;gap:8px;background:var(--bg);padding:8px 10px;border:1px solid var(--line);border-radius:7px;color:var(--light)}
+.box input{flex:1;width:110px;font-size:14px;background:none;border:0;outline:none;color:var(--ink)}
+.box:focus-within{border-color:var(--a)}
+kbd{padding:0 6px;border:1px solid var(--line);border-radius:4px;background:white;font-size:12px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.micro{font:600 12px/1.4 system-ui;letter-spacing:.105em;text-transform:uppercase;color:var(--light)}
+.finder .row{margin:17px 2px 0}
+.link{font-size:14px;color:var(--a);font-weight:600;text-decoration:none}
+.link:hover{text-decoration:underline}
+#tree{padding:0 9px 24px;overflow:auto;flex:1;scrollbar-width:thin}
+.node{display:flex;align-items:stretch;border-radius:6px;padding-left:min(calc(var(--level)*14px),72px);min-height:31px;font:14px/1.4 var(--mono);color:#354e55}
+.node:hover,.hit:hover{background:#f1f5f4}
+.node.current{background:var(--ab);color:#045c50;font-weight:bold}
+.arrow{display:grid;place-items:center;width:22px;flex:none;color:#6a8188}
+.arrow svg{width:14px}
+.down svg{transform:rotate(90deg)}
+.pick{display:flex;align-items:center;flex:1;gap:7px;min-width:0;overflow-wrap:anywhere}
+.pick svg,.folder svg{color:var(--tone,var(--light))}
+.engine{--tone:var(--a);--wash:var(--ab)}
+.project{--tone:var(--b);--wash:var(--bb)}
+.infra{--tone:var(--gold);--wash:var(--gb)}
+.root{--tone:#385669;--wash:#e8eef1}
+.hit{display:block;padding:10px;border-bottom:1px solid var(--line);width:100%;font:12px/1.6 var(--mono);overflow-wrap:anywhere}
+.hit b{display:block;font-size:14px;color:var(--tone)}
+.sidefoot{border-top:1px solid var(--line);padding:12px 16px;color:var(--light);font-size:12px}
+#detail{padding:24px clamp(23px,4vw,66px) 50px;min-width:0}
+.breadcrumbs{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font:12px/1.6 var(--mono);color:var(--light);overflow-wrap:anywhere}
+.breadcrumbs a{text-decoration:none;color:var(--light)}
+.breadcrumbs a:hover{color:var(--a);text-decoration:underline}
+.breadcrumbs b{color:var(--ink)}
+.breadcrumbs svg{width:13px}
+.minor{display:inline-flex;align-items:center;gap:6px;color:#3d5c63;font-size:12px;white-space:nowrap;padding:6px 10px;background:white;border-radius:6px;border:1px solid var(--line)}
+.minor:hover,.pill:hover{border-color:var(--tone,var(--a))}
+.minor svg{height:14px;width:14px}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(29px,3vw,42px);line-height:1.19;letter-spacing:-.045em;margin:17px 0 10px;font-weight:670;overflow-wrap:anywhere}
+h2{font-size:23px;line-height:1.35;letter-spacing:-.035em}
+h3{font-size:17px;letter-spacing:-.02em}
+.lead{font-size:16px;color:var(--light);max-width:750px;line-height:1.6}
+.head{margin:27px 0 12px}
+.head h2{font-size:17px;letter-spacing:-.02em}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
+.card,.boxlist,.note{background:white;border:1px solid var(--line);border-radius:12px}
+.card{border-top:3px solid var(--tone);padding:19px 21px 17px}
+.card .top{display:flex;align-items:center;gap:11px;font-size:19px;font-weight:650;letter-spacing:-.035em;color:var(--tone);text-decoration:none;overflow-wrap:anywhere}
+.card .top:hover,.boxlist a:hover b{text-decoration:underline}
+.top .icon{width:36px;height:36px;background:var(--wash);display:grid;place-items:center;border-radius:9px;flex:none}
+.top .icon svg{width:22px;height:22px}
+.top>svg{margin-left:auto}
+.card p{color:var(--light);font-size:14px;margin:12px 0 15px;min-height:44px}
+.pills{display:flex;gap:6px;flex-wrap:wrap}
+.pill{display:inline-flex;align-items:center;gap:5px;min-height:29px;padding:4px 8px;border-radius:6px;background:var(--wash,#edf2f1);color:var(--tone,var(--ink));font:14px var(--mono);text-decoration:none;border:1px solid transparent;overflow-wrap:anywhere}
+.boxlist{padding:0 17px}
+.boxlist>a{display:grid;grid-template-columns:minmax(130px,21%) 1fr auto;align-items:center;gap:14px;padding:14px 1px;text-decoration:none;color:var(--ink);font-size:14px}
+.boxlist>a+a{border-top:1px solid #e7eceb}
+.boxlist b{display:flex;align-items:center;gap:9px;color:var(--tone);font:600 14px/1.45 var(--mono);overflow-wrap:anywhere}
+.boxlist a>svg{color:#879b9d;width:16px}
+.boxlist span{color:var(--light);line-height:1.55}
+.note{padding:15px 18px;margin:17px 0;color:#334d53;font-size:14px}
+.note .micro{display:block;margin-bottom:6px;color:var(--tone)}
+.note.tinted{background:var(--wash);border-color:transparent}
+.note p+p{margin-top:9px}
+.jump{color:var(--tone);display:inline-flex;gap:4px;align-items:center;font-size:14px;margin-top:18px;font-weight:600;text-decoration:none}
+.jump:hover{text-decoration:underline}
+.flow{display:flex;align-items:center;gap:12px;justify-content:center;font-weight:600;background:white;padding:13px 14px;border:1px solid var(--line);border-radius:10px;margin:20px 0}
+.flow a{color:var(--tone);text-decoration:none;font:600 13px var(--mono);padding:6px 9px;border-radius:6px;background:var(--wash)}
+.flow span{color:var(--light);font-size:12px;font-weight:400}
+.flow svg{width:20px}
+.info{display:flex;align-items:center;color:var(--tone);gap:7px;margin-top:28px}
+.info .micro{color:inherit}
+.article{max-width:1130px;margin:26px auto;background:white;padding:clamp(18px,4vw,52px);border:1px solid var(--line);border-radius:12px}
+.article h1{margin-top:0}
+.article p,.article li{line-height:1.7;margin:12px 0;color:#39545d}
+.article h2{margin:36px 0 11px;border-top:1px solid var(--line);padding-top:23px;scroll-margin-top:22px}
+.article h3{margin:23px 0 10px;scroll-margin-top:18px}
+.article .scroller{overflow:auto;border:1px solid var(--line);border-radius:8px;margin:15px 0}
+table{border-spacing:0;width:100%;font-size:14px;text-align:left;line-height:1.55}
+td,th{padding:11px 13px;vertical-align:top;min-width:135px}
+th{background:#e7f1ef;color:#22483f}
+td{border-top:1px solid var(--line)}
+td:first-child{width:25%}
+td:nth-child(3){width:44%}
+tr:hover td{background:#f4f8f7}
+.article .toc{display:flex;gap:7px;flex-wrap:wrap;margin:20px 0}
+.article .toc a,.article .maplink{background:var(--ab);padding:5px 9px;border-radius:5px;text-decoration:none;font-size:14px}
+.maplink{display:inline-block;margin-top:7px}
+.article [id]{scroll-margin-top:16px}
+.article .toc a:hover,.maplink:hover{text-decoration:underline}
+.article .up{float:right;font-size:14px;color:var(--a);margin-top:7px;letter-spacing:0;font-weight:500}
+#mobile{display:none}
+#detail:focus{outline:none}
+[hidden]{display:none!important}
+@media(max-width:1000px){
+.brand span{display:none}
+header>div{padding:0 15px}
+.card{padding:16px}
+.card .top{font-size:16px}
+.boxlist>a{grid-template-columns:minmax(115px,27%) 1fr auto}
+.article{margin:14px}
+}
+@media(max-width:790px){
+header>div{flex-wrap:wrap;gap:0 12px;height:auto;padding:14px 16px 0}
+.brand{font-size:17px}
+.status{margin-left:auto;gap:8px}
+header nav{order:3;flex-basis:100%;height:47px;gap:28px}
+#explorer{display:block}
+#mobile{display:flex;margin:14px 16px 0;align-items:center;gap:9px}
+aside{display:none;position:relative;height:57dvh;min-height:300px;margin:10px 15px;border:1px solid var(--line);border-radius:10px}
+aside.open{display:flex}
+.sidefoot{display:none}
+#detail{padding:17px 16px 38px}
+.head{margin-top:21px}
+.cards{gap:11px}
+.lead{font-size:15px}
+.flow span{display:none}
+#detail>.row{align-items:start}
+.breadcrumbs{font-size:12px}
+.article{padding:17px;margin:12px}
+.article .scroller table{min-width:555px}
+.article .scroller{font-size:14px}
+.article .up{display:none}
+}
+@media(max-width:570px){
+.cards{grid-template-columns:1fr}
+.card p{min-height:0;margin:8px 0 12px}
+.boxlist>a{grid-template-columns:1fr auto;gap:3px}
+.boxlist a>span{grid-column:1/2}
+.boxlist a>svg{grid-row:1/3;grid-column:2}
+.flow{gap:6px;padding:11px 6px}
+.flow a{font-size:12px;padding:6px}
+.status em{font-size:12px}
+.minor{font-size:12px}
+.boxlist b{font-size:14px}
+h1{font-size:29px}
+.article li{margin-left:-12px}
+}
+@media print{
+header,#explorer,#moves,#mobile,.toc,.up{display:none!important}
+body{background:white}
+#guide[hidden],#guide{display:block!important;border:0;padding:0;margin:0}
+.article .scroller{overflow:visible}
+table{min-width:0!important;font-size:10pt}
+tr,h2,h3{break-inside:avoid}
+h2,h3{break-after:avoid}
+a{color:inherit;text-decoration:none}
+}
+</style>
+</head>
+<body>
+<header><div>
+<a href="#tree/" style="text-decoration:none;color:inherit" class="brand"><svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#65dbbd"/><path d="M6 22V10l10 9 10-9v12M6 25h20" stroke="#11333b" stroke-width="3" stroke-linejoin="round"/></svg>Madverse<span>Developer docs</span></a>
+<nav hidden aria-label="Read the layout"><a id="tab-tree" href="#tree/">Explorer</a><a id="tab-guide" href="#guide">Full guide</a><a id="tab-moves" href="#moves">Move map</a></nav>
+<div class="status"><em>PROPOSAL</em><a href="https://github.com/odysa/madverse/tree/6e8e6baf977a812df8fef16ecad3c3f3e89c7e47">6e8e6ba</a></div></div></header>
+<div id="explorer" hidden><button class="minor" id="mobile" aria-expanded="false" aria-controls="side">Browse &amp; search folders</button>
+<aside id="side"><div class="finder"><div class="box"><span id="magnify"></span><input type="search" id="query" autocomplete="off" aria-label="Find folders" placeholder="Find a folder or feature"><kbd>/</kbd></div>
+<div class="row"><span class="micro" id="resultlabel">Proposed folders</span><button id="fold" class="link">Collapse all</button></div></div>
+<div id="tree" aria-label="Folder navigation"></div><div class="sidefoot">Select a folder to review its purpose and children.</div></aside>
+<main id="detail" tabindex="-1"></main></div>
+<section class="article" id="guide">
+<!-- Full guide from repository-layout.md (Pandoc, GFM to HTML5, no wrapping).
+     Keep the Markdown as the source. Omit its link to this page and pin file
+     links to the reviewed commit. The explorer reads these same tables. -->
+<h1 id="repository-layout">Repository layout</h1>
+<p><strong>Proposal for review</strong> · Based on <a href="https://github.com/odysa/madverse/tree/6e8e6baf977a812df8fef16ecad3c3f3e89c7e47">main at 6e8e6ba</a>. The checkout still uses <code>src/</code>, <code>public/</code>, <code>art-source/</code> and <code>devtool/</code>. This guide describes the target layout. Keep using the <a href="https://github.com/odysa/madverse/blob/6e8e6baf977a812df8fef16ecad3c3f3e89c7e47/README.md#run-the-source">current build commands</a> until each move lands.</p>
+<p>Start with <strong>who owns the behavior</strong>, then <strong>where it runs</strong>, then <strong>what it does</strong>. A shadow filter belongs to the engine. The shape of the shadow cast by the Engineering Centers Building belongs to Madison. The view that shows the shadow cascades belongs to the development build.</p>
+<p><a href="#repository-roots">Roots</a> · <a href="#engine-runtime">Engine</a> · <a href="#rendering">Rendering</a> · <a href="#madison-runtime">Madison</a> · <a href="#places-and-activities">Places and activities</a> · <a href="#assets-and-configuration">Assets</a> · <a href="#editor-and-development-tools">Editor and Lab</a> · <a href="#server-and-shared-code">Server</a> · <a href="#build-and-delivery">Build</a> · <a href="#tests-and-documentation">Tests</a> · <a href="#moving-existing-files">Migration</a></p>
+<h2 id="repository-roots">Repository roots</h2>
+<table>
+<thead>
+<tr class="header">
+<th>Path</th>
+<th>Owner and purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>engine/</code></td>
+<td>Code and tools that can run against a small fixture without any Madison files.</td>
+</tr>
+<tr class="even">
+<td><code>projects/madison/</code></td>
+<td>The game, its web entry, content, settings, services and tests. Each additional game would be a sibling. Madison is the only project today.</td>
+</tr>
+<tr class="odd">
+<td><code>build/</code></td>
+<td>Versioned rules for transforming, bundling and deploying the game.</td>
+</tr>
+<tr class="even">
+<td><code>scripts/</code></td>
+<td>Commands that run builds, select tests and check the repository.</td>
+</tr>
+<tr class="odd">
+<td><code>docs/</code></td>
+<td>Architecture, contributor guides, evidence and published media.</td>
+</tr>
+<tr class="even">
+<td><code>.github/</code></td>
+<td>Workflows and issue and pull request templates.</td>
+</tr>
+<tr class="odd">
+<td><code>dist*/</code></td>
+<td>Disposable outputs. Keep them out of Git.</td>
+</tr>
+</tbody>
+</table>
+<p>Keep <code>package.json</code>, the lockfile, contribution guides, environment examples and required tool entry points at the root. Keep one install and one set of npm commands. The game starts at <code>projects/madison/index.html</code> and composes its services in <code>code/runtime/bootstrap/</code>. No additional <code>app/</code> layer is needed.</p>
+<h3 id="how-to-read-the-paths">How to read the paths</h3>
+<p>Each table gives a parent directory. In the <strong>Children</strong> column, comma-separated names are siblings under the row's path. For example, <code>scene/</code> and <code>spatial</code> under <code>engine/code/runtime/</code> mean <code>engine/code/runtime/scene/spatial/</code>. Add a directory only when it has an owner and files. A single implementation can stay a file until related work needs its own folder. <strong>Future</strong> marks planned capabilities. No empty scaffolding is required.</p>
+<h2 id="engine-runtime">Engine runtime</h2>
+<p>Under <code>engine/code/runtime/</code>, organize by capability. Use the same boundary whether the implementation is JS, TS or Rust.</p>
+<table>
+<thead>
+<tr class="header">
+<th>Path</th>
+<th>Children</th>
+<th>Responsibility</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>core/</code></td>
+<td><code>math</code>, <code>time</code>, <code>memory</code>, <code>jobs</code></td>
+<td>Scalar and vector math, deterministic random streams, clocks, reusable buffers and job scheduling.</td>
+</tr>
+<tr class="even">
+<td><code>platform/</code></td>
+<td><code>browser</code>, <code>input</code>, <code>storage</code>, <code>workers</code></td>
+<td>Canvas lifetime, visibility and focus, raw input, persistence primitives and Worker startup.</td>
+</tr>
+<tr class="odd">
+<td><code>assets/</code></td>
+<td><code>loaders</code>, <code>codecs</code>, <code>cache</code></td>
+<td>Fetch, decompress, decode and evict resources. The project supplies asset IDs and a resolver for hosted or offline URLs.</td>
+</tr>
+<tr class="even">
+<td><code>scene/</code></td>
+<td><code>transforms</code>, <code>spatial</code>, <code>visibility</code>, <code>lod</code></td>
+<td>Transforms, spatial queries, culling and transitions between detail levels.</td>
+</tr>
+<tr class="odd">
+<td><code>geometry/</code></td>
+<td><code>mesh</code>, <code>batching</code>, <code>collision</code></td>
+<td>Vertex and index construction, static batching and shape queries. Keep campus-specific builders in the project.</td>
+</tr>
+<tr class="even">
+<td><code>streaming/</code></td>
+<td><code>scheduler</code>, <code>residency</code>, <code>transfer</code></td>
+<td>Request priorities, memory budgets, cancellation, staged uploads and handoff between workers and the main thread.</td>
+</tr>
+<tr class="odd">
+<td><code>animation/</code></td>
+<td><code>poses</code>, <code>sampling</code>, <code>blending</code></td>
+<td>Reusable pose operations. Madison chooses which gesture to play.</td>
+</tr>
+<tr class="even">
+<td><code>audio/</code></td>
+<td><code>context</code>, <code>mixer</code>, <code>spatial</code></td>
+<td>Audio device lifetime, channels and attenuation. Madison decides when a bus or radio is audible.</td>
+</tr>
+<tr class="odd">
+<td><code>render/</code></td>
+<td><code>common</code>, <code>webgpu</code>, <code>webgl2</code></td>
+<td>Frame contracts, backend-specific resource management and drawing. See below.</td>
+</tr>
+<tr class="even">
+<td><code>wasm/</code></td>
+<td><code>loader</code>, <code>memory</code>, <code>bindings</code></td>
+<td>Generic Wasm instantiation, memory views and data exchange. Keep domain algorithms with their owning capability.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Where a frame crosses the boundary.</strong> Madison selects the active district and weather. The engine schedules work and returns visibility results. Madison supplies the meshes, lights and material choices for its content. The selected backend draws them. A renderer should be usable with a test mesh and a light, without importing a room code, a snack model or a campus clock.</p>
+<h3 id="rendering">Rendering</h3>
+<p>Under <code>engine/code/runtime/render/</code>, keep the two backend implementations independent. <code>common/</code> carries data and algorithms both can use without a graphics context. A backend can implement several passes in one pipeline. Folder names do not require additional GPU passes.</p>
+<table>
+<thead>
+<tr class="header">
+<th>Path</th>
+<th>Children</th>
+<th>Responsibility</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>common/</code></td>
+<td><code>frame</code>, <code>resources</code>, <code>materials</code>, <code>lighting</code>, <code>shadows</code>, <code>temporal</code>, <code>rays</code></td>
+<td>Frame inputs, resource descriptors, material parameters, light bounds, cascade splits, history rules and CPU ray structures.</td>
+</tr>
+<tr class="even">
+<td><code>webgpu/</code></td>
+<td><code>device</code>, <code>resources</code>, <code>pipelines</code>, <code>passes</code>, <code>shaders</code></td>
+<td>Device and queue, buffers and textures, bind groups, pipeline variants, command encoding and WGSL.</td>
+</tr>
+<tr class="odd">
+<td><code>webgl2/</code></td>
+<td><code>context</code>, <code>resources</code>, <code>programs</code>, <code>passes</code>, <code>shaders</code></td>
+<td>WebGL2 context and Three.js integration, render targets, uniforms, programs, drawing and GLSL.</td>
+</tr>
+<tr class="even">
+<td><code>webgpu/passes/</code></td>
+<td><code>shadows</code>, <code>opaque</code>, <code>lighting</code>, <code>sky</code>, <code>water</code>, <code>transparency</code>, <code>reflections</code>, <code>temporal</code>, <code>post</code></td>
+<td>Group code by the effect it implements. Use the same names under <code>webgl2/passes/</code> where that backend implements the effect.</td>
+</tr>
+<tr class="odd">
+<td><code>webgpu/shaders/</code></td>
+<td><code>includes</code> and effect folders matching <code>passes/</code></td>
+<td>Reusable WGSL functions and pass-specific source. Follow the same pattern for GLSL. Keep a short shader beside its only caller.</td>
+</tr>
+</tbody>
+</table>
+<p>A universal surface lighting function fits here. A shader that depends on a particular window atlas, campus material number or building plan belongs to the project. Keep backend-specific project shaders under that feature or the project's render adapters.</p>
+<h2 id="madison-runtime">Madison runtime</h2>
+<p>Under <code>projects/madison/code/runtime/</code>, let the feature that changes own the files that change with it.</p>
+<table>
+<thead>
+<tr class="header">
+<th>Path</th>
+<th>Children</th>
+<th>Responsibility</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>bootstrap/</code></td>
+<td><code>startup</code>, <code>session</code>, <code>settings</code></td>
+<td>Load the game, apply saved preferences, select a backend, wire services and coordinate the frame loop.</td>
+</tr>
+<tr class="even">
+<td><code>world/</code></td>
+<td><code>levels</code>, <code>environment</code>, <code>streaming</code>, <code>navigation</code></td>
+<td>Places, weather rules, campus load priorities and the routes that connect locations.</td>
+</tr>
+<tr class="odd">
+<td><code>world/environment/</code></td>
+<td><code>clock</code>, <code>seasons</code>, <code>weather</code>, <code>vegetation</code>, <code>water</code></td>
+<td>Madison time and forecasts, seasonal cover, tree species and lake behavior.</td>
+</tr>
+<tr class="even">
+<td><code>world/streaming/</code></td>
+<td><code>districts</code>, <code>terrain</code>, <code>vegetation</code></td>
+<td>Construct district payloads, choose prefetch areas and supply placement data to the engine.</td>
+</tr>
+<tr class="odd">
+<td><code>world/navigation/</code></td>
+<td><code>roads</code>, <code>paths</code>, <code>destinations</code></td>
+<td>Street graph, sidewalks, entrances and travel targets.</td>
+</tr>
+<tr class="even">
+<td><code>gameplay/</code></td>
+<td><code>player</code>, <code>activities</code>, <code>actors</code>, <code>vehicles</code>, <code>interactions</code></td>
+<td>Player rules, minigames, visitors, transport and interactions such as buying food.</td>
+</tr>
+<tr class="odd">
+<td><code>gameplay/player/</code></td>
+<td><code>movement</code>, <code>camera</code>, <code>controls</code>, <code>progress</code></td>
+<td>Map input to actions, handle locomotion and viewpoints, and track game progress.</td>
+</tr>
+<tr class="even">
+<td><code>gameplay/actors/</code></td>
+<td><code>avatars</code>, <code>visitors</code>, <code>gestures</code>, <code>wildlife</code></td>
+<td>Character appearance, behavior, actions and animation choices.</td>
+</tr>
+<tr class="odd">
+<td><code>gameplay/vehicles/</code></td>
+<td><code>bikes</code>, <code>motorcycles</code>, <code>buses</code>, <code>traffic</code>, <code>boats</code></td>
+<td>Each vehicle owns motion rules, models, sounds, controls and dedicated UI.</td>
+</tr>
+<tr class="even">
+<td><code>gameplay/interactions/</code></td>
+<td><code>food</code>, <code>shops</code>, <code>collectibles</code></td>
+<td>Interaction rules and their game state. Placement belongs to the level.</td>
+</tr>
+<tr class="odd">
+<td><code>network/</code></td>
+<td><code>campus</code>, <code>rooms</code>, <code>voice</code>, <code>replication</code></td>
+<td>Public Campus connections, Friend Rooms, real-time voice and application of remote state.</td>
+</tr>
+<tr class="even">
+<td><code>ui/</code></td>
+<td><code>shell</code>, <code>hud</code>, <code>map</code>, <code>menus</code>, <code>components</code>, <code>styles</code></td>
+<td>Shared screens, map and design elements. Keep one-feature widgets and CSS beside their feature.</td>
+</tr>
+<tr class="odd">
+<td><code>render/</code></td>
+<td><code>adapters</code>, <code>materials</code>, <code>effects</code></td>
+<td>Convert game state to draw data, map atlas slots and supply project effects used by several features.</td>
+</tr>
+<tr class="even">
+<td><code>render/adapters/</code></td>
+<td><code>architecture</code>, <code>actors</code>, <code>vehicles</code>, <code>environment</code></td>
+<td>Collect draw data by domain. Add <code>webgpu/</code> or <code>webgl2/</code> inside an adapter only for backend-specific work.</td>
+</tr>
+<tr class="odd">
+<td><code>audio/</code></td>
+<td><code>ambience</code>, <code>radio</code>, <code>cues</code></td>
+<td>Environmental sound, radio policy and shared playback cues. Voice transport belongs to <code>network/voice/</code>.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="places-and-activities">Places and activities</h3>
+<p>Use one folder per place and one per activity. The examples show the repeatable pattern.</p>
+<table>
+<thead>
+<tr class="header">
+<th>Under <code>projects/madison/code/runtime/</code></th>
+<th>Children</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>world/levels/campus/</code></td>
+<td><code>districts</code>, <code>landmarks</code>, <code>interiors</code></td>
+<td>Assemble places in a stable order. Adjacent areas can load independently.</td>
+</tr>
+<tr class="even">
+<td><code>world/levels/campus/districts/hilldale/</code></td>
+<td><code>site</code>, <code>buildings</code>, <code>streets</code>, <code>props</code></td>
+<td>Grade, footprint, collision, mall geometry, street connections and local objects.</td>
+</tr>
+<tr class="odd">
+<td><code>world/levels/campus/interiors/nick/</code></td>
+<td><code>plan</code>, <code>fixtures</code>, <code>lighting</code>, <code>entrances</code></td>
+<td>Nicholas Recreation Center floors, equipment, light bindings and doors.</td>
+</tr>
+<tr class="even">
+<td><code>gameplay/activities/</code></td>
+<td><code>registry</code>, <code>badminton</code>, <code>bowling</code>, <code>pool</code>, <code>bags</code>, <code>field-goal</code></td>
+<td>Small synchronous descriptors map venues to lazy imports. A visit to one venue must not load all the games.</td>
+</tr>
+<tr class="odd">
+<td><code>gameplay/activities/badminton/</code></td>
+<td><code>session</code>, <code>simulation</code>, <code>input</code>, <code>view</code>, <code>ui</code>, <code>audio</code></td>
+<td>Session lifetime, shuttle flight, opponent and score, controls, court and player drawing, score display and sounds.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Example review.</strong> Moving a doorway changes the Nicholas plan, collision and entrance data. Changing a serve changes the badminton simulation. Replacing the score display changes badminton UI. None of these should require a new branch in the global frame loop.</p>
+<h2 id="assets-and-configuration">Assets and configuration</h2>
+<p>Under <code>projects/madison/</code>, organize editable files by place or reuse. Keep published resource keys stable. Directory boundaries describe who edits the content. The streaming system decides how much to fetch.</p>
+<table>
+<thead>
+<tr class="header">
+<th>Path</th>
+<th>Children</th>
+<th>Contents</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>assets/levels/campus/</code></td>
+<td><code>districts</code>, <code>landmarks</code>, <code>interiors</code></td>
+<td>Level manifest, provenance and authoring data. Match the place IDs used in <code>code/runtime/world/levels/</code>.</td>
+</tr>
+<tr class="even">
+<td><code>assets/levels/campus/districts/hilldale/</code></td>
+<td><code>survey</code>, <code>terrain</code>, <code>footprints</code>, <code>placements</code></td>
+<td>Local source measurements, ground edits, building outlines and placed object references.</td>
+</tr>
+<tr class="odd">
+<td><code>assets/levels/campus/interiors/nick/</code></td>
+<td><code>plans</code>, <code>fixtures</code>, <code>lights</code></td>
+<td>Authored room data and bake inputs. Keep executable builders in code.</td>
+</tr>
+<tr class="even">
+<td><code>assets/shared/</code></td>
+<td><code>characters</code>, <code>vehicles</code>, <code>vegetation</code>, <code>architecture</code>, <code>materials</code>, <code>audio</code>, <code>ui</code></td>
+<td>Source art used at multiple sites. Place trees by ID without copying the tree model into each district.</td>
+</tr>
+<tr class="odd">
+<td><code>assets/public/</code></td>
+<td><code>world</code>, <code>inside</code>, <code>art</code>, <code>lighting</code>, <code>sound</code></td>
+<td>The current <code>public/</code> tree, including credits and the site icon. Map its contents to the same published paths.</td>
+</tr>
+<tr class="even">
+<td><code>config/</code></td>
+<td><code>startup</code>, <code>quality</code>, <code>controls</code>, <code>environment</code>, <code>services</code></td>
+<td>Defaults for levels, graphics, input, time, weather and public service addresses. Keep local saves and credentials outside the tree.</td>
+</tr>
+</tbody>
+</table>
+<p>For example, a Hilldale bake still publishes <code>world/hilldale.gz</code>. A Nicholas light bake still publishes <code>inside/nick.bin</code>. Local paths, hosted URLs and keys in the offline file map are distinct. Never publish survey sources by copying the entire <code>assets/</code> directory. Retain checked-in outputs until a reproducible build replaces them.</p>
+<p>Reusable engine content can live under <code>engine/assets/</code> (for example <code>defaults/</code> and <code>lookup-tables/</code>) when it has no campus dependency. Store tiny test scenes in <code>engine/tests/fixtures/</code>. Keep device capability detection in engine code and the player's quality choices in Madison.</p>
+<h2 id="editor-and-development-tools">Editor and development tools</h2>
+<p><strong>Editor</strong> creates or validates content. <strong>Dev</strong> inspects a running game. <strong>Tools</strong> are command-line entry points for automation. A headless bake and an interactive editor should call the same implementation. An interactive scene editor and MCP integration are future work.</p>
+<table>
+<thead>
+<tr class="header">
+<th>Parent</th>
+<th>Children</th>
+<th>Responsibilities</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>engine/code/editor/</code></td>
+<td><code>import</code>, <code>bake</code>, <code>validation</code>, <code>preview</code>, <code>commands</code></td>
+<td>Reusable conversion, baking algorithms, schema checks and preview support. Future editing commands own undo and redo.</td>
+</tr>
+<tr class="even">
+<td><code>engine/code/editor/bake/</code></td>
+<td><code>textures</code>, <code>meshes</code>, <code>lighting</code>, <code>spatial</code></td>
+<td>Texture packing, mesh simplification, lighting and static acceleration data. Move only work that can be reproduced offline.</td>
+</tr>
+<tr class="odd">
+<td><code>projects/madison/code/editor/</code></td>
+<td><code>import</code>, <code>levels</code>, <code>bake</code>, <code>validation</code>, <code>mcp</code></td>
+<td>Survey import, campus editing, game-specific recipes and checks. A future MCP adapter calls the same validated commands as the editor.</td>
+</tr>
+<tr class="even">
+<td><code>projects/madison/code/editor/bake/</code></td>
+<td><code>terrain</code>, <code>venues</code>, <code>vegetation</code>, <code>characters</code>, <code>transit</code></td>
+<td>Hilldale terrain, indoor lighting, vegetation placement, visitor packs and bus schedules.</td>
+</tr>
+<tr class="odd">
+<td><code>engine/code/dev/</code></td>
+<td><code>console</code>, <code>views</code>, <code>profiling</code>, <code>capture</code></td>
+<td>Command registration, render channel inspection, CPU and GPU measurements and captures.</td>
+</tr>
+<tr class="even">
+<td><code>projects/madison/code/dev/</code></td>
+<td><code>lab</code>, <code>commands</code>, <code>survey</code>, <code>benchmarks</code></td>
+<td>Campus-specific Lab panel, time and weather overrides, saved viewpoints, camera routes and repeatable scenarios.</td>
+</tr>
+<tr class="odd">
+<td><code>engine/tools/</code></td>
+<td><code>convert</code>, <code>bake</code>, <code>inspect</code></td>
+<td>Thin wrappers for reusable offline operations.</td>
+</tr>
+<tr class="even">
+<td><code>projects/madison/tools/</code></td>
+<td><code>survey</code>, <code>bake</code>, <code>verify</code></td>
+<td>Select project inputs and destinations, invoke the matching recipe, check output.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Nicholas lighting example.</strong> Today <a href="https://github.com/odysa/madverse/blob/6e8e6baf977a812df8fef16ecad3c3f3e89c7e47/scripts/venue-bake.mjs">venue-bake.mjs</a> assembles the room and writes lighting indexed by vertex. Keep the plan and the geometry order identical on both sides of a bake. After changing the room, regenerate the file and run <a href="https://github.com/odysa/madverse/blob/6e8e6baf977a812df8fef16ecad3c3f3e89c7e47/tests/nick-inside.mjs">the indoor check</a>. A future editor could preview the same result. Player movement, dynamic shadows and view-dependent LOD remain runtime work.</p>
+<p><strong>Lighting Lab</strong> is the existing developer build of the game. It lets a developer freeze a frame, visit a named camera and inspect albedo, shadows or post-processing. The <a href="https://github.com/odysa/madverse/blob/6e8e6baf977a812df8fef16ecad3c3f3e89c7e47/devtool/lab/README.md">Lab guide</a> describes its commands. Put build-time instrumentation in <code>build/</code>, reusable diagnostics in engine <code>dev/</code> and campus commands in Madison <code>dev/</code>. A release must exclude the tooling even if nobody opens the panel.</p>
+<h2 id="server-and-shared-code">Server and shared code</h2>
+<p>Keep the two services independently deployable. A client can consume a protocol without importing a server implementation.</p>
+<table>
+<thead>
+<tr class="header">
+<th>Path</th>
+<th>Children</th>
+<th>Responsibility</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>projects/madison/code/server/rooms/</code></td>
+<td><code>handlers</code>, <code>persistence</code>, <code>local</code></td>
+<td>Friend Room signaling, room records and the local server adapter.</td>
+</tr>
+<tr class="even">
+<td><code>projects/madison/code/server/world/</code></td>
+<td><code>cmd/load</code> and the existing Go package</td>
+<td>Public Campus process, roster, movement, chat and voice. Keep the Go module, Docker configuration and Go tests together.</td>
+</tr>
+<tr class="odd">
+<td><code>projects/madison/code/server/migrations/</code></td>
+<td>Ordered SQL files</td>
+<td>Current <code>drizzle/</code> migration history. Preserve ordering and deployment paths.</td>
+</tr>
+<tr class="even">
+<td><code>projects/madison/code/shared/net/</code></td>
+<td><code>rooms</code>, <code>campus</code>, <code>vehicles</code>, <code>presence</code>, <code>profiles</code></td>
+<td>Wire constants, validators, encoding and compatibility rules. Keep WebRTC sessions and UI on the client.</td>
+</tr>
+<tr class="odd">
+<td><code>projects/madison/code/shared/scene/</code></td>
+<td><code>ids</code>, <code>formats</code></td>
+<td>Stable place identifiers and schemas consumed by both editor and runtime.</td>
+</tr>
+<tr class="even">
+<td><code>engine/code/shared/</code></td>
+<td><code>formats</code>, <code>contracts</code></td>
+<td>Engine-owned versioned asset layouts and host interfaces used across execution environments.</td>
+</tr>
+</tbody>
+</table>
+<p>Share protocol fixtures with Go tests. Do not create a dependency on JS from Go. Before moving <code>room-wire.js</code> or any service, coordinate the change under the <a href="https://github.com/odysa/madverse/blob/6e8e6baf977a812df8fef16ecad3c3f3e89c7e47/CONTRIBUTING.md">contribution rules</a>. Keep the initial handshake, fallback payloads and existing endpoints working.</p>
+<h2 id="build-and-delivery">Build and delivery</h2>
+<table>
+<thead>
+<tr class="header">
+<th>Path</th>
+<th>Children</th>
+<th>Responsibility</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>build/vite/</code></td>
+<td><code>entries</code>, <code>plugins</code>, <code>modes</code></td>
+<td>Web entry points, Worker handling, feature constants and build selection. Keep small root config files when required by the tools.</td>
+</tr>
+<tr class="even">
+<td><code>build/vite/plugins/</code></td>
+<td><code>assets</code>, <code>shaders</code>, <code>lab</code>, <code>perf</code></td>
+<td>Asset transforms, shader compaction and opt-in instrumentation.</td>
+</tr>
+<tr class="odd">
+<td><code>build/wasm/</code></td>
+<td><code>walk</code>, <code>terrain</code>, <code>atlas</code>, <code>ray</code></td>
+<td>Compiler settings and embedding recipes for the four production modules.</td>
+</tr>
+<tr class="even">
+<td><code>build/package/</code></td>
+<td><code>standalone</code>, <code>source</code>, <code>pages</code>, <code>rooms</code></td>
+<td>Offline HTML, source manifest, Pages asset history and room-host packaging.</td>
+</tr>
+<tr class="odd">
+<td><code>scripts/ci/</code></td>
+<td><code>selection</code>, <code>jobs</code></td>
+<td>Select affected tests and split them into jobs. Keep unknown paths on full verification.</td>
+</tr>
+<tr class="even">
+<td><code>scripts/checks/</code></td>
+<td><code>imports</code>, <code>contracts</code>, <code>artifacts</code></td>
+<td>Check dependency boundaries, typed contracts, lazy loading and the contents of emitted bundles.</td>
+</tr>
+<tr class="odd">
+<td><code>scripts/release/</code></td>
+<td><code>build</code>, <code>verify</code>, <code>deploy</code></td>
+<td>Call recipes, verify outputs and orchestrate release targets. Keep credentials out of source.</td>
+</tr>
+<tr class="even">
+<td><code>.github/</code></td>
+<td><code>workflows</code>, <code>ISSUE_TEMPLATE</code> and the PR template</td>
+<td>Invoke the same commands contributors can run locally.</td>
+</tr>
+</tbody>
+</table>
+<p>The <a href="https://github.com/odysa/madverse/blob/6e8e6baf977a812df8fef16ecad3c3f3e89c7e47/vite.config.js">current Vite configuration</a> has separate Pages and Lab behavior. Keep delivery format and developer capabilities independent. Use explicit build entries or compile-time flags to omit editor and developer modules. A URL switch should never expose them in a release. Verify emitted JS, Worker chunks, copied files and the offline bundle. The source ZIP intentionally includes development sources.</p>
+<h3 id="rust-and-wasm">Rust and Wasm</h3>
+<p>Today the compiler starts in <code>devtool/wasm/</code>. Trace the compiler inputs to identify production files. Preserve each module's imports, JS fallback and generated output during a path-only change.</p>
+<table>
+<thead>
+<tr class="header">
+<th>Rust entry</th>
+<th>Generated file today</th>
+<th>Use</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>client.rs</code></td>
+<td><code>src/walk-binary.js</code></td>
+<td>Shared client kernels including walking, vegetation and drawing</td>
+</tr>
+<tr class="even">
+<td><code>district.rs</code></td>
+<td><code>src/terrain-binary.js</code></td>
+<td>District and terrain Worker</td>
+</tr>
+<tr class="odd">
+<td><code>atlas.rs</code></td>
+<td><code>src/atlas-binary.js</code></td>
+<td>Texture sheet conversion</td>
+</tr>
+<tr class="even">
+<td><code>bvh.rs</code></td>
+<td><code>src/ray-binary.js</code></td>
+<td>Ray acceleration structure</td>
+</tr>
+</tbody>
+</table>
+<p>Keep an inseparable, game-specific kernel group under <code>projects/madison/code/runtime/kernels/</code> until it can be split. Within a kernel group, use <code>src/</code> for Rust, <code>bindings/</code> for the JS adapter and <code>generated/</code> for embedded output. A standalone generic implementation can move to its owning engine capability. Keep traces and replay data with tests. Changing the language or replacing a graphics backend is a separate decision.</p>
+<h2 id="tests-and-documentation">Tests and documentation</h2>
+<table>
+<thead>
+<tr class="header">
+<th>Path</th>
+<th>Children</th>
+<th>Coverage</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>engine/tests/</code></td>
+<td><code>unit</code>, <code>render</code>, <code>workers</code>, <code>wasm</code>, <code>fixtures</code></td>
+<td>Deterministic kernels, backend contracts, Worker transfers and a minimal scene with no Madison imports.</td>
+</tr>
+<tr class="even">
+<td><code>projects/madison/tests/</code></td>
+<td><code>world</code>, <code>gameplay</code>, <code>network</code>, <code>ui</code>, <code>visual</code>, <code>e2e</code>, <code>performance</code>, <code>fixtures</code></td>
+<td>Campus geometry, activity rules, protocols, browser flows, camera comparisons and repeatable workloads.</td>
+</tr>
+<tr class="odd">
+<td><code>projects/madison/tests/world/</code></td>
+<td><code>districts</code>, <code>landmarks</code>, <code>interiors</code></td>
+<td>Match the place ID in code and assets. Keep the test and its camera notes together.</td>
+</tr>
+<tr class="even">
+<td><code>projects/madison/tests/performance/</code></td>
+<td><code>routes</code>, <code>replays</code>, <code>baselines</code></td>
+<td>Controlled inputs, repeatable runs and reviewed reference data. Local recordings stay untracked.</td>
+</tr>
+<tr class="odd">
+<td><code>build/tests/</code></td>
+<td><code>ci</code>, <code>bundles</code>, <code>portable</code>, <code>pages</code></td>
+<td>Path routing, release exclusions, offline packaging and cross-release chunk loading.</td>
+</tr>
+<tr class="even">
+<td><code>docs/</code></td>
+<td><code>architecture</code>, <code>guides</code>, <code>rendering</code>, <code>benchmarks</code></td>
+<td>Shared design decisions, how-to guides, rendering references and measured results. Retain existing document URLs, <code>screenshots/</code> and <code>watch/</code>.</td>
+</tr>
+</tbody>
+</table>
+<p>For a new feature, mirror its owner and feature name in the appropriate test suite. Put platform-native tests such as Go's <code>*_test.go</code> beside the code when the toolchain expects it.</p>
+<h2 id="moving-existing-files">Moving existing files</h2>
+<p><strong>Keep mixed modules with the game until the dependency is removed.</strong> A path-only commit can preserve today's imports. A later refactor can extract a self-contained unit and move its callers. This keeps reviewers from having to find behavior changes inside renames.</p>
+<table>
+<thead>
+<tr class="header">
+<th>Current example</th>
+<th>First owner</th>
+<th>Boundary to extract later</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>src/main.js</code> and <code>src/runtime.js</code></td>
+<td>Madison <code>runtime/bootstrap/</code></td>
+<td>Browser lifecycle and scheduling can move to the engine. The game selects the initial scene and services.</td>
+</tr>
+<tr class="even">
+<td><code>src/geo.js</code></td>
+<td>Madison <code>runtime/world/</code></td>
+<td>Extract pure math and spatial queries. Keep the campus constructor, coordinates and local grades together.</td>
+</tr>
+<tr class="odd">
+<td><code>src/stream.js</code></td>
+<td>Madison <code>runtime/world/streaming/</code></td>
+<td>Separate queue and residency logic from Hilldale, shop windows, plants and building assembly.</td>
+</tr>
+<tr class="even">
+<td><code>src/native-renderer.js</code></td>
+<td>Madison <code>runtime/render/</code></td>
+<td>Extract device and draw execution once the renderer no longer imports room codes, snacks or Bucky.</td>
+</tr>
+<tr class="odd">
+<td><code>src/atlas.js</code> and <code>src/atlas-kernel.js</code></td>
+<td>Madison <code>runtime/ui/map/</code> and the texture kernel group, respectively</td>
+<td>One draws a campus map. The other converts texture data. A shared prefix does not imply a shared owner.</td>
+</tr>
+<tr class="even">
+<td><code>src/world.js</code> and <code>src/friend-room.js</code></td>
+<td>Madison <code>runtime/network/campus/</code> and <code>runtime/network/rooms/</code></td>
+<td>Move only pure protocol data and validation to <code>shared/net/</code>.</td>
+</tr>
+<tr class="odd">
+<td><code>src/badminton-*.js</code> and <code>src/badminton.css</code></td>
+<td>Madison <code>runtime/gameplay/activities/badminton/</code></td>
+<td>Keep the feature together. Its registration stays lazy and the venue keeps its own entrances.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="checks-for-each-move">Checks for each move</h3>
+<ol type="1">
+<li>Check open work under the <a href="https://github.com/odysa/madverse/blob/6e8e6baf977a812df8fef16ecad3c3f3e89c7e47/CONTRIBUTING.md">contribution guide</a>. Record baseline failures separately. Move one coherent group at a time.</li>
+<li>Teach <a href="https://github.com/odysa/madverse/blob/6e8e6baf977a812df8fef16ecad3c3f3e89c7e47/scripts/ci.mjs">CI selection</a> and <a href="https://github.com/odysa/madverse/blob/6e8e6baf977a812df8fef16ecad3c3f3e89c7e47/scripts/check-imports.mjs">import checks</a> both path layouts first. Compare selected tests. Prove a deliberate static import of a lazy activity still fails. Check direct paths in the <a href="https://github.com/odysa/madverse/blob/6e8e6baf977a812df8fef16ecad3c3f3e89c7e47/tsconfig.contracts.json">typed contract list</a>, tests and build plugins.</li>
+<li>Preserve file names where possible. Change paths, entry points and manifests together. Check the <a href="https://github.com/odysa/madverse/blob/6e8e6baf977a812df8fef16ecad3c3f3e89c7e47/scripts/package.mjs">source archive</a>, dynamic imports and Worker URLs. Compare hosted asset URLs with offline file keys.</li>
+<li>Run <code>npm run check:imports</code>, <code>npm run check:contracts</code>, <code>npm run build</code> and the affected tests. Follow the <a href="https://github.com/odysa/madverse/blob/6e8e6baf977a812df8fef16ecad3c3f3e89c7e47/docs/pages-build.md">Pages checks</a> for loading changes. Check the relevant development targets and play through the affected route.</li>
+<li>Review dependency direction before calling anything engine code. A small engine test must work with Madison absent. A release build must work with the editor and developer entries excluded.</li>
+</ol>
+</section>
+<section class="article" id="moves" hidden></section>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const e=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const svg=(d)=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+d+'</svg>';
+const folder=svg('<path fill="currentColor" fill-opacity=".08" d="M2 7V5a2 2 0 012-2h6l3 4h7a2 2 0 012 2v9a2 2 0 01-2 2H4a2 2 0 01-2-2Z"/><path d="M2 9h20"/>');
+const chevron=svg('<path d="M9 5l7 7-7 7"/>'),arrow=svg('<path d="M4 12h16m-6-6 6 6-6 6"/>'),copy=svg('<rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 4V3H3v12h1"/>');
+$('magnify').innerHTML=svg('<circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/>');
+const tree=$('tree'),query=$('query'),side=$('side'),guide=$('guide'),moves=$('moves'),details=$('detail');
+// The tree, full guide and move map share a single copy of the content.
+const guideTables=[...guide.querySelectorAll('table')];
+const nodes=new Map(), sectionIds=['repository-roots','engine-runtime','rendering','madison-runtime','places-and-activities','assets-and-configuration','editor-and-development-tools','server-and-shared-code','build-and-delivery','rust-and-wasm','tests-and-documentation','moving-existing-files'];
+const E='engine/code/runtime',P='projects/madison',M=P+'/code/runtime',bases=['',E,E+'/render',M,M,P,'','','','','',''];
+const trim=s=>s.replace(/^\/+|\/+$/g,''),names=s=>s.split('/'),last=s=>names(s).pop(),join=(a,b)=>a?a+'/'+b:b;
+const kind=p=>p.startsWith('engine')?'engine':p.startsWith('projects')?'project':p?'infra':'root';
+function add(path,desc='',section=''){
+ path=trim(path);
+ if(!nodes.has(path)){
+  const parent=names(path).slice(0,-1).join('/');
+  const n={path,name:last(path)||'madverse',parent,desc:'',section:'',children:[]};nodes.set(path,n);
+  if(path)add(parent).children.push(path);
+ }
+ const n=nodes.get(path);if(desc)n.desc=desc;if(section)n.section=section;return n
+}
+add('','Select a folder to explore its owner, scope and proposed subdirectories.','repository-roots');
+function rows(i){return [...guideTables[i].tBodies[0].rows].map(r=>[...r.cells])}
+guideTables.forEach((table,i)=>{
+ if(i===9||i===11)return;
+ for(const row of rows(i)){
+  const path=join(bases[i],trim(row[0].innerText||row[0].textContent));
+  add(path,row.at(-1).textContent,sectionIds[i]);
+  if(row.length===3)for(const el of row[1].querySelectorAll('code'))add(join(path,el.textContent), '',sectionIds[i]);
+ }
+});
+// Provide descriptions for implied parents and representative children.
+const extra=[
+ ['engine/code','Reusable software, separated by execution environment.','engine-runtime'],
+ [P+'/code','Game behavior and the services and tools that understand Madison.','madison-runtime'],
+ ['projects','One directory per game. Madison is the only project today.','repository-roots'],
+ [P+'/assets','Keep authored source data separate from published resource keys.','assets-and-configuration'],
+ [P+'/assets/levels','Source assets grouped by level and place.','assets-and-configuration'],
+ [M+'/world/levels','Level assembly and place-specific code.','places-and-activities'],
+ [M+'/kernels','Kernel groups that still depend on game-specific data.','rust-and-wasm',['src','bindings','generated']],
+ ['engine/assets','Reusable assets without a campus dependency.','assets-and-configuration',['defaults','lookup-tables']],
+ [E+'/render/webgl2/passes','WebGL2 effects follow the same names as WebGPU where implemented.','rendering'],
+ [E+'/render/webgl2/shaders','GLSL includes and effect-specific shader sources.','rendering'],
+ [P+'/code/shared','Only data formats and rules consumed by multiple environments.','server-and-shared-code'],
+ [P+'/code/server','Keep the two services independently deployable.','server-and-shared-code'],
+ [P+'/code/editor/mcp','Future • An MCP adapter for validated editing commands and previews.','editor-and-development-tools'],
+ ['dist*','Generated outputs are disposable and excluded from Git.','build-and-delivery'],
+ ['.github','Run repository scripts and provide project contribution templates.','build-and-delivery']
+];
+for(const [path,d,id,ch=[]] of extra){add(path,d,id);ch.forEach(c=>add(join(path,c),'',id))}
+const effects=nodes.get(E+'/render/webgpu/passes').children.map(last);
+for(const backend of ['webgpu','webgl2']){
+ for(const section of ['shaders','passes']){
+  const p=E+'/render/'+backend+'/'+section;
+  for(const effect of (section==='shaders'?['includes',...effects]:effects))add(join(p,effect),'','rendering');
+ }
+}
+const root=nodes.get('');
+root.children=['engine','projects','build','scripts','docs','.github','dist*'];
+const selectOrder=(s,arr)=>nodes.get(s).children.sort((p,q)=>(arr.includes(last(p))?arr.indexOf(last(p)):99)-(arr.includes(last(q))?arr.indexOf(last(q)):99));
+selectOrder('engine',['code','assets','tools','tests']);selectOrder(P,['code','assets','config','tools','tests']);selectOrder(P+'/code',['runtime','editor','dev','server','shared']);
+const custom=new Map([
+ [E+'/render/webgpu/pipelines','WebGPU pipeline creation, variant keys and cache lifetime.'],
+ [E+'/scene/lod','Select mesh detail and smooth transitions using reusable thresholds and resource state.'],
+ [E+'/render/common/shadows','Cascade splits, shadow projections and parameters that both backends can use.'],
+ [E+'/render/webgpu/passes/shadows','Encode shadow draws and manage depth attachments for the WebGPU backend.'],
+ [P+'/code/dev/lab','Lighting Lab runs the game with camera, lighting and material inspection controls.'],
+ [P+'/code/shared/net/rooms','Shared message layouts and validation. The browser owns the WebRTC session.'],
+ [P+'/assets/public/world','Preserve published keys such as world/hilldale.gz for hosted and offline builds.'],
+ [M+'/world/levels/campus/interiors/nick/entrances','Door triggers connect the recreation center to the campus. Badminton owns its own rules.'],
+ [M+'/bootstrap/session','Connect the game, network, audio and renderer for the active session.'],
+ [M+'/gameplay/activities/badminton/simulation','Shuttle flight, scoring and opponent logic. Keep this testable without a canvas.']
+]);
+for(const [p,d] of custom)if(nodes.has(p))nodes.get(p).desc=d;
+const sectionName=id=>$(id)?.firstChild?.textContent||'Full guide';
+function description(n){
+ if(n.desc)return n.desc;
+ if(n.children.length)return 'Groups '+n.children.map(last).slice(0,5).join(', ')+'.';
+ return 'Part of '+n.parent+'/';
+}
+const links=(paths,cls='')=>'<div class="pills '+cls+'">'+paths.map(p=>'<a class="pill '+kind(p)+'" href="#tree/'+p+'">'+e(last(p))+'/</a>').join('')+'</div>';
+const list=paths=>'<div class="boxlist">'+paths.map(p=>{const n=nodes.get(p);return '<a class="'+kind(p)+'" href="#tree/'+p+'"><b>'+folder+e(last(p))+'/</b><span>'+e(n.desc|| (n.children.length? n.children.map(last).join(' · '):'See '+sectionName(n.section)))+'</span>'+chevron+'</a>'}).join('')+'</div>';
+const heading=(h,more='')=>'<div class="row head"><h2>'+e(h)+'</h2>'+more+'</div>';
+const note=(label,body,cls='')=>'<div class="note '+cls+'"><span class="micro">'+label+'</span>'+body+'</div>';
+const jump=(h,label)=>'<a class="jump" href="#'+h+'">'+label+'</a>';
+const flow='<div class="flow"><a class="project" href="#tree/projects/madison">projects/madison</a><span>depends on</span>'+arrow+'<a class="engine" href="#tree/engine">engine</a><span>no reverse imports</span></div>';
+function overview(){
+ const top=(p,title,codes,icon)=>'<div class="card '+kind(p)+'"><a class="top" href="#tree/'+p+'"><span class="icon">'+svg(icon)+'</span>'+title+'</a><p>'+e(nodes.get(p).desc)+'</p>'+links(codes.map(c=>p+'/code/'+c))+'</div>';
+ return '<h1>Repository layout</h1><p class="lead">Choose a folder to see what it owns. Search by feature or follow a file from the current codebase to its proposed home.</p>'+flow+
+ '<div class="cards">'+top('engine','engine/',['runtime','editor','dev','shared'],'<path d="m12 2 10 5-10 5L2 7zM2 12l10 5 10-5M2 17l10 5 10-5"/>')+
+ top(P,'projects/madison/',['runtime','editor','dev','server','shared'],'<path d="m2 9 10-6 10 6H2Zm3 3v6m5-6v6m4-6v6m5-6v6M2 21h20"/>')+'</div>'+
+ heading('Build, documentation & delivery','<a class="link" href="#build-and-delivery">Read the rules</a>')+
+ list(['build','scripts','docs','.github','dist*'])+
+ heading('Follow an example')+links([E+'/render/webgpu',M+'/world/levels/campus/districts/hilldale',M+'/world/levels/campus/interiors/nick',M+'/gameplay/activities/badminton',P+'/code/dev/lab'])+
+ note('Review scope','The current checkout still uses <code>src/</code> and <code>public/</code>. The explorer shows proposed ownership. Repeated features use representative examples.','tinted');
+}
+// A source file may have multiple destinations. See Moving existing files.
+const movePaths=[[M+'/bootstrap'],[M+'/world'],[M+'/world/streaming'],[M+'/render'],[M+'/ui/map',M+'/kernels'],[M+'/network/campus',M+'/network/rooms'],[M+'/gameplay/activities/badminton']];
+let selected='',opened=new Set(['engine','engine/code',E,'projects',P,P+'/code']),matches=[];
+function drawTree(){
+ let q=query.value.trim().toLowerCase();
+ if(q){
+  matches=[...nodes.values()].filter(n=>n.path&&[n.path,n.desc].join(' ').toLowerCase().includes(q)).sort((a,b)=>Number(!a.name.includes(q))-Number(!b.name.includes(q))||a.path.length-b.path.length);
+  $('resultlabel').textContent=matches.length+' matches';$('fold').textContent='Clear';
+  tree.innerHTML=matches.map(n=>'<button class="hit '+kind(n.path)+'" data-pick="'+n.path+'"><b>'+e(n.name)+'/</b>'+e(n.parent||'madverse')+'/</button>').join('')||'<p style="padding:10px">No folders match. Try “shadow”, “editor” or “campus”.</p>';
+  return
+ }
+ $('resultlabel').textContent='Proposed folders';$('fold').textContent=opened.size?'Collapse all':'Expand all';
+ function branch(path,level){
+  const n=nodes.get(path),sub=n.children.length>0,yes=opened.has(path);
+  const a=sub?'<button class="arrow '+(yes?'down':'')+'" aria-label="Toggle '+e(n.name)+'" aria-expanded="'+yes+'" data-open="'+path+'">'+chevron+'</button>':'<span class="arrow"></span>';
+  return '<div class="node '+kind(path)+(selected===path?' current':'')+'" style="--level:'+level+'">'+a+'<button class="pick" data-pick="'+path+'" '+(selected===path?'aria-current="page"':'')+'>'+folder+e(n.name)+'</button></div>'+(yes?n.children.map(c=>branch(c,level+1)).join(''):'')
+ }
+ tree.innerHTML='<div class="node root '+(selected===''?'current':'')+'"><button class="pick" style="padding:0 8px" data-pick="">'+folder+'madverse</button></div>'+root.children.map(c=>branch(c,0)).join('')
+}
+function renderPath(p){
+ const n=nodes.get(p),chain=p?names(p):[];
+ let path='';
+ const crumbs='<a href="#tree/">madverse</a>'+chain.map((c,i)=>{path=join(path,c);return chevron+(i===chain.length-1?'<b>'+e(c)+'</b>':'<a href="#tree/'+path+'">'+e(c)+'</a>')}).join('');
+ details.className=kind(p);
+ let html='<div class="row"><div class="breadcrumbs">'+crumbs+'</div>'+(p?'<button id="copy" class="minor">'+copy+' Copy path</button>':'<a class="minor" href="#guide">Full guide</a>')+'</div>';
+ if(!p)html+=overview();
+ else{
+  const owner=kind(p)==='engine'?'Engine':kind(p)==='project'?'Madison project':'Repository';
+  html+='<div class="info">'+folder+'<span class="micro">'+owner+' / '+e(sectionName(n.section||'repository-roots'))+'</span></div><h1>'+e(n.name)+'/</h1><p class="lead">'+e(description(n))+'</p>';
+  if(n.children.length){
+   html+=heading('Subdirectories','<span class="micro">'+n.children.length+' folders</span>');
+   const detailed=n.children.filter(k=>nodes.get(k).desc||nodes.get(k).children.length),simple=n.children.filter(k=>!detailed.includes(k));
+   if(detailed.length)html+=list(detailed);
+   if(simple.length)html+='<div style="margin-top:12px">'+links(simple)+'</div>'
+  }else{
+   const parent=nodes.get(n.parent);
+   if(parent.desc)html+=note('Parent responsibility',e(parent.desc),'tinted');
+   const siblings=parent.children.filter(k=>k!==p);
+   if(siblings.length)html+=heading('Alongside this folder')+links(siblings)
+  }
+  if(p.startsWith('engine'))html+=note('Boundary','Keep this testable without loading a campus scene, room code or Madison asset.');
+  if(p.startsWith(P+'/code/editor')||p.startsWith(P+'/code/dev'))html+=note('Build boundary','Editor tools author or validate content. Developer tools inspect the live game. Both stay outside the public client.');
+  const rel=movePaths.map((paths,i)=>paths.some(k=>k===p)?i:-1).filter(i=>i>=0);
+  if(rel.length)html+=note('Current files',rel.map(i=>rows(11)[i][0].innerHTML+' · '+rows(11)[i][2].innerHTML).join('<br>'));
+  html+=jump(n.section||'repository-roots','Read the full section');
+ }
+ details.innerHTML=html;
+ if($('copy'))$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(p+'/');$('copy').textContent='Copied'}catch{const t=document.createElement('input');t.value=p+'/';details.prepend(t);t.select();t.onblur=()=>t.remove()}};
+}
+
+const small=()=>matchMedia('(max-width:790px)').matches;
+function toggleSide(on){
+ side.classList.toggle('open',on);$('mobile').setAttribute('aria-expanded',on)
+}
+function visit(p){
+ toggleSide(false);query.value='';
+ if(location.hash==='#tree/'+p)route();else location.hash='tree/'+p
+}
+tree.addEventListener('click',ev=>{
+ const b=ev.target.closest('button');if(!b)return;
+ if(b.hasAttribute('data-open')){const p=b.dataset.open;opened.has(p)?opened.delete(p):opened.add(p);drawTree();return}
+ if(b.hasAttribute('data-pick'))visit(b.dataset.pick)
+});
+$('fold').onclick=()=>{if(query.value)query.value='';else opened=opened.size?new Set():new Set([...nodes.keys()].filter(x=>x&&nodes.get(x).children.length));drawTree();tree.scrollTop=0};
+$('mobile').onclick=()=>toggleSide(!side.classList.contains('open'));
+query.addEventListener('input',()=>{drawTree();tree.scrollTop=0});
+query.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&query.value&&matches.length)visit(matches[0].path);if(ev.key==='Escape'){query.value='';drawTree();query.blur()}});
+document.addEventListener('keydown',ev=>{if(ev.key==='/'&&!ev.metaKey&&!ev.ctrlKey&&!ev.altKey&&ev.target.tagName!=='INPUT'&&!$('explorer').hidden){ev.preventDefault();toggleSide(true);query.focus()}});
+const toc=guide.querySelector('p a[href="#repository-roots"]').parentElement;
+toc.replaceChildren(...toc.querySelectorAll('a'));toc.className='toc';
+const moveTable=guideTables[11].cloneNode(true);
+[...moveTable.tBodies[0].rows].forEach((r,i)=>{for(const p of movePaths[i]){const a=document.createElement('a');a.href='#tree/'+p;a.className='maplink';a.textContent='View '+last(p)+'/';r.cells[1].append(document.createElement('br'),a)}});
+moves.innerHTML='<div class="micro">Migration examples</div><h1>Move map</h1><p class="lead">Review suggested destinations before any code moves. Keep mixed modules in the game until their reusable parts can stand alone.</p><div class="box" style="margin:20px 0;max-width:440px"><input id="findfile" type="search" placeholder="Filter by file, folder or responsibility" aria-label="Filter moves"></div>';
+moves.append(moveTable);moves.insertAdjacentHTML('beforeend','<p id="empty" hidden>No examples match your filter.</p><h2>Checks for each move</h2>');
+moves.append($('checks-for-each-move').nextElementSibling.cloneNode(true));
+$('findfile').oninput=ev=>{let left=0;for(const r of moveTable.tBodies[0].rows){r.hidden=!r.textContent.toLowerCase().includes(ev.target.value.trim().toLowerCase());if(!r.hidden)left++}$('empty').hidden=left>0};
+for(const table of document.querySelectorAll('table')){const scroll=document.createElement('div');scroll.className='scroller';scroll.tabIndex=0;table.before(scroll);scroll.append(table)}
+for(const h of guide.querySelectorAll('h2'))h.insertAdjacentHTML('beforeend','<a class="up" href="#guide">Top</a>');
+function route(){
+ const h=location.hash.slice(1);
+ const tab=h==='moves'?'moves':h==='guide'||(h&&$(h)&&guide.contains($(h)))?'guide':'tree';
+ $('explorer').hidden=tab!=='tree';moves.hidden=tab!=='moves';guide.hidden=tab!=='guide';
+ for(const a of document.querySelectorAll('header nav a')){a.classList.toggle('active',a.id==='tab-'+tab);if(a.id==='tab-'+tab)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')}
+ if(tab==='tree'){
+  const p=h.startsWith('tree/')?h.slice(5):'';selected=nodes.has(p)?p:'';
+  if(selected){let v='';for(const s of names(selected)){v=join(v,s);opened.add(v)}}
+  query.value='';drawTree();renderPath(selected);toggleSide(false);
+  const c=tree.querySelector('.current');
+  if(c&&(c.offsetTop<tree.scrollTop||c.offsetTop>tree.scrollTop+tree.clientHeight))tree.scrollTop=c.offsetTop-120;
+  document.title=(selected||'Repository layout')+' · Madverse';
+ }else document.title=(tab==='moves'?'Move map':'Repository guide')+' · Madverse';
+ if(tab==='guide'&&h!=='guide')$(h).scrollIntoView({block:'start'});else window.scrollTo(0,0)
+}
+window.addEventListener('hashchange',route);
+route();
+document.querySelector('header nav').hidden=false;
+
+</script>
+</body>
+</html>
