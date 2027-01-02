@@ -788,6 +788,7 @@ export class PerfProbe{
         }
         if(total>0){
           rec.gpuTotal=total;
+          rec.nativePasses=latest.passes;
           const ga=this.hasGpuSample?.18:1;
           this.emaGpu.total=this.emaGpu.total*(1-ga)+total*ga;
           this.hasGpuSample=true;
@@ -1221,7 +1222,7 @@ export class PerfProbe{
         raybvh:round2(this.cpuFrame.raybvh),render:round2(this.cpuFrame.render),
         ui:round2(this.cpuFrame.ui)
       },
-      gpuTotal:rec.gpuTotal!=null?round2(rec.gpuTotal):null,gpu:null,
+      gpuTotal:rec.gpuTotal!=null?round2(rec.gpuTotal):null,gpu:null,nativePasses:rec.nativePasses,
       passCpu:Object.fromEntries(PASS_DEFS.map(p=>[p.id,round2(this.passCpu[p.id]||0)])),
       uploadMs:round2(rec.uploadMs),uploadBytes:rec.uploadBytes,
       calls:rec.calls,tris:rec.tris,
@@ -1254,6 +1255,13 @@ export class PerfProbe{
 
     const avgCpuByPhase=Object.fromEntries(CPU_DEFS.map(d=>[d.id,round2(avg(c.frames.map(f=>f.cpu[d.id])))]));
     const avgPassCpu=Object.fromEntries(PASS_DEFS.map(d=>[d.id,round2(avg(c.frames.map(f=>f.passCpu[d.id])))]));
+    const nativeSamples=new Map();
+    for(const frame of c.frames){
+      for(const [name,ms] of Object.entries(frame.nativePasses||{})){
+        if(!nativeSamples.has(name))nativeSamples.set(name,[]);
+        nativeSamples.get(name).push(ms)
+      }
+    }
     const gpuFrames=c.frames.filter(f=>f.gpu);
     const avgGpuByPass=gpuFrames.length
       ?Object.fromEntries(PASS_DEFS.map(d=>[d.id,round2(avg(gpuFrames.map(f=>f.gpu[d.id])))]))
@@ -1287,6 +1295,9 @@ export class PerfProbe{
         samples:gpus.length,
         avg:round2(avg(gpus)),p95:round2(percentile(gpus,.95)),max:round2(gpus[gpus.length-1]||0),
         byPass:avgGpuByPass,
+        nativePasses:Object.fromEntries([...nativeSamples].map(([name,values])=>[name,{
+          samples:values.length,avg:round2(avg(values)),p95:round2(percentile(values.sort((a,b)=>a-b),.95))
+        }])),
       }:null,
       uploads:{
         totalBytes:c.totalUploadBytes,
@@ -1310,6 +1321,9 @@ export class PerfProbe{
       memory:{
         geometries:info.memory?.geometries??null,
         textures:info.memory?.textures??null,
+        surfaceBytes:info.memory?.surfaceBytes??null,
+        meshBytes:info.memory?.meshBytes??null,
+        lawnComputeBytes:info.memory?.lawnComputeBytes??null,
         jsHeapMB:performance.memory?Math.round(performance.memory.usedJSHeapSize/1048576):null,
       },
       environment:this.environmentInfo(),
@@ -1602,6 +1616,9 @@ export class PerfProbe{
       memory:{
         geometries:info.memory?.geometries??null,
         textures:info.memory?.textures??null,
+        surfaceBytes:info.memory?.surfaceBytes??null,
+        meshBytes:info.memory?.meshBytes??null,
+        lawnComputeBytes:info.memory?.lawnComputeBytes??null,
         jsHeapMB:performance.memory?Math.round(performance.memory.usedJSHeapSize/1048576):null,
       },
       spikes:this.spikes.map(s=>({dtMs:round2(s.dt),tag:s.tag,title:s.title,detail:s.detail,pos:s.pos})),

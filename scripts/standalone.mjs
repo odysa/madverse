@@ -10,6 +10,7 @@ const mime={
   '.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg','.jpeg':'image/jpeg',
   '.svg':'image/svg+xml','.woff2':'font/woff2','.woff':'font/woff','.avif':'image/avif',
   '.json':'application/json','.txt':'text/plain;charset=utf-8','.bin':'application/octet-stream',
+  '.ktx2':'image/ktx2','.wasm':'application/wasm',
   '.glb':'model/gltf-binary'
 };
 

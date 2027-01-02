@@ -17,7 +17,8 @@ try{
       window.workerPath=url.default;
       window.lights=await import('/src/light.js');
     });
-    const steps=compact?['worker','sync','error','staged','local','retry']:['sync','worker','staged'];
+    const steps=compact?['worker','sync','error','staged','local','retry']:['sync','worker','staged','badKtx'];
+    await page.route('**/art/close.ktx2',r=>r.fulfill({status:404,body:''}));
     const sample=async mode=>page.evaluate(async({compact,mode})=>{
       const light=window.lights;
       const t=performance.now(),delays=[];
@@ -30,8 +31,9 @@ try{
         failed=URL.createObjectURL(new Blob(['self.onmessage=()=>self.postMessage({error:"test"})'],{type:'text/javascript'}))
       }
       const staged=['staged','local','retry'].includes(mode);
-      const source=mode==='worker'||mode==='staged'?workerPath:failed;
-      const p=await light.loadPalette(compact,compact,source,staged);
+      const source=mode==='worker'||mode==='staged'||mode==='badKtx'?workerPath:failed;
+      const p=await light.loadPalette(compact,compact,source,staged,
+        mode==='badKtx'?{format:'bc7-rgba-unorm',codec:7}:null);
       if(staged){
         if(p.userData.closeTex||p.userData.reliefMap)throw Error('Unexpected full surface texture');
         const details=await light.loadDetails(compact,source);
@@ -57,7 +59,7 @@ try{
       console.log({compact,mode,ms:result.ms,worst:result.worst,fingerprints:result.digest.map(d=>d.slice(0,10))});
       const size=compact?256:512;
       assert.deepEqual(result.dims,[[size,size,76],[size,size,24],[size*2,size*2,8]]);
-      assert.equal(result.threaded,mode==='worker'||mode==='staged');
+      assert.equal(result.threaded,mode==='worker'||mode==='staged'||mode==='badKtx');
       if(samples.length)assert.deepEqual(result.digest,samples[0].digest);
       samples.push(result)
     }

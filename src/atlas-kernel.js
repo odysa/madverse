@@ -1,15 +1,20 @@
 import {embeddedBytes} from './embedded-bytes.js';
-import binary from './atlas-binary.js';
+import binary,{scalar} from './atlas-binary.js';
 
-let shared;
-export function atlasKernel(){
-  if(shared!==undefined)return shared;
-  try{
-    const code=embeddedBytes(binary);
-    const api=new WebAssembly.Instance(new WebAssembly.Module(code)).exports;
-    const page=new Uint8Array(api.memory.buffer,api.atlas_page(),65536);
-    return shared={api,page}
-  }catch{return shared=null}
+const kernels=new Map();
+export function atlasKernel(mode=true){
+  const variants=mode==='scalar'?[scalar]:[binary,scalar];
+  for(const variant of variants){
+    if(!kernels.has(variant)){
+      try{
+        const api=new WebAssembly.Instance(new WebAssembly.Module(embeddedBytes(variant))).exports;
+        const page=new Uint8Array(api.memory.buffer,api.atlas_page(),65536);
+        kernels.set(variant,{api,page})
+      }catch{kernels.set(variant,null)}
+    }
+    if(kernels.get(variant))return kernels.get(variant)
+  }
+  return null
 }
 
 export function atlasAlpha(data,kernel){

@@ -20,6 +20,8 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) before you change anything. The parts th
 
 ## Client checks
 
+- See [engine pilots](docs/engine-pilots.md) for opt-in WebGPU lawn culling, KTX2 and atlas WASM. Keep both GPU flags off by default pending hardware and visual comparisons.
+
 - For Public Campus sync changes, keep the initial JSON handshake and legacy fallback. Only send vehicle radio packets after the server advertises `radio: true`. Run `node tests/world-binary.mjs` from the root and `go test -race ./...` from `server/go`. Check the mixed-client and voice paths. The Go server is deployed separately from Pages.
 - Register modal games in `src/activity-registry.js`. Sessions own their frame loop and release resources on `close(false)`. Run `node tests/activity-registry.mjs` and the Pages checks after changing launch paths. With the dev server running, `BAGS_LOAD_FAILURE=1 node tests/bags-live.mjs` also checks recovery from a failed Cornhole import.
 - Run `npm run check:imports` for entry and lazy module boundaries and `npm run check:contracts` for the strict JS files in `tsconfig.contracts.json`.

@@ -24,6 +24,15 @@ function outlookTable(kind,u){
 
 export async function createSurface(device,game,pond={view:null}){
   const queue=device.queue;
+  const memory={bytes:0,count:0};
+  function track(texture){
+    memory.bytes+=surfaceBytes(texture);memory.count++;
+    return texture
+  }
+  function release(texture){
+    memory.bytes-=surfaceBytes(texture);memory.count--;
+    texture.destroy()
+  }
   const kernel=device.createShaderModule({label:'Campus texture mip chain',code:`
     @group(0) @binding(0) var src:texture_2d_array<f32>;
     @group(0) @binding(1) var dst:texture_storage_2d_array<rgba8unorm,write>;
@@ -44,6 +53,12 @@ export async function createSurface(device,game,pond={view:null}){
   const live=new Set(),cache=new WeakMap(),sheets=new WeakMap(),updates=new WeakMap();
   function upload(image,array=false,chart=false,layered=array){
     const {data,width,height,depth=1}=image.image;
+    if(array&&data?.levels){
+      const texture=track(uploadBlocks(device,data));
+      live.add(()=>release(texture));
+      image.image.data=null;
+      return texture.createView({dimension:'2d-array'})
+    }
     // Temin path distance fields are single-channel, linearly filtered
     // survey data. Keep all resolutions on the same grid as WebGL.
     const red=!array&&data?.byteLength===width*height;
@@ -56,6 +71,7 @@ export async function createSurface(device,game,pond={view:null}){
       mipLevelCount:levelCount,usage:GPUTextureUsage.COPY_DST|GPUTextureUsage.TEXTURE_BINDING|
         (levelCount>1?GPUTextureUsage.STORAGE_BINDING:0)|(data?0:GPUTextureUsage.RENDER_ATTACHMENT)
     });
+    track(texture);
     function write(){
       if(data){
         const pixels=blur?Uint8Array.from({length:data.length*4},(_,i)=>data[i>>2]):data;
@@ -92,7 +108,7 @@ export async function createSurface(device,game,pond={view:null}){
     }
     function dispose(){
       image.removeEventListener?.('dispose',dispose);
-      live.delete(dispose);cache.delete(image);sheets.delete(image);updates.delete(image);texture.destroy()
+      live.delete(dispose);cache.delete(image);sheets.delete(image);updates.delete(image);release(texture)
     }
     live.add(dispose);if(!array)image.addEventListener?.('dispose',dispose);
     return texture.createView({dimension:layered?'2d-array':'2d'})
@@ -101,6 +117,7 @@ export async function createSurface(device,game,pond={view:null}){
   // triangles as the ground mesh, even as the active survey scrolls.
   const lawn=device.createTexture({size:[24,24],format:'rgba32float',
     usage:GPUTextureUsage.TEXTURE_BINDING|GPUTextureUsage.COPY_DST});
+  track(lawn);
   let survey,revision;
   const layout=device.createBindGroupLayout({entries:[
     ...[0,1].map(binding=>({binding,visibility:GPUShaderStage.FRAGMENT,sampler:{type:'filtering'}})),
@@ -143,7 +160,7 @@ export async function createSurface(device,game,pond={view:null}){
         skyTexView=skyTex.createView({dimension:'2d'});
         skyTexW=w;skyTexH=h;
         const t=skyTex;
-        live.add(()=>t.destroy());
+        track(t);live.add(()=>release(t));
         void old
       }
       if(img.data){
@@ -270,10 +287,11 @@ export async function createSurface(device,game,pond={view:null}){
       if(table){
         const texture=device.createTexture({label:m.name,size:[16,2],format:'rgba32float',
           usage:GPUTextureUsage.COPY_DST|GPUTextureUsage.TEXTURE_BINDING});
+        track(texture);
         queue.writeTexture({texture},table,{bytesPerRow:256},[16,2]);
         state.grid=texture.createView();
         function dispose(){
-          m.removeEventListener('dispose',dispose);outlooks.delete(m);live.delete(dispose);texture.destroy()
+          m.removeEventListener('dispose',dispose);outlooks.delete(m);live.delete(dispose);release(texture)
         }
         m.addEventListener('dispose',dispose);live.add(dispose)
       }
@@ -339,5 +357,32 @@ export async function createSurface(device,game,pond={view:null}){
     updates.get(image)?.();
     return sheet(image)
   }
-  return {layout,get group(){syncSky();return group},forMaterial,texture,pond,palette:inputs[0],repeat,destroy(){pond.destroy?.();lawn.destroy();for(const dispose of live)dispose()}}
+  return {layout,memory,get group(){syncSky();return group},forMaterial,texture,pond,palette:inputs[0],repeat,destroy(){pond.destroy?.();release(lawn);for(const dispose of live)dispose()}}
+}
+
+export function uploadBlocks(device,{format,levels}){
+  const texture=device.createTexture({label:'Close surfaces',format,size:[1024,1024,8],
+    mipLevelCount:11,usage:GPUTextureUsage.TEXTURE_BINDING|GPUTextureUsage.COPY_DST});
+  try{
+    for(let mipLevel=0;mipLevel<11;mipLevel++){
+      // WebGPU copies use physical block extents even for the 2x2 and 1x1 tail.
+      const blocks=Math.max(1,256>>mipLevel);
+      device.queue.writeTexture({texture,mipLevel},levels[mipLevel],
+        {bytesPerRow:blocks*16,rowsPerImage:blocks},[blocks*4,blocks*4,8])
+    }
+    return texture
+  }catch(error){texture.destroy();throw error}
+}
+
+// Texel payload only. Driver padding, tiling and residency are not exposed.
+export function surfaceBytes(texture){
+  const {format,width,height,mipLevelCount,depthOrArrayLayers}=texture;
+  const blocks=/^(bc7|astc|etc2)/.test(format);
+  const stride=blocks||format==='rgba32float'?16:format==='rgba16float'?8:format==='r8unorm'?1:4;
+  let bytes=0;
+  for(let mip=0;mip<mipLevelCount;mip++){
+    const w=Math.max(1,width>>mip),h=Math.max(1,height>>mip);
+    bytes+=stride*(blocks?Math.ceil(w/4)*Math.ceil(h/4):w*h)
+  }
+  return bytes*depthOrArrayLayers
 }

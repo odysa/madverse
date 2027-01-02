@@ -27,10 +27,10 @@ function layers(bytes,width,depth){
 function surfaceLayers(side,{relief,close}){
   return {reliefMap:layers(relief,side,24),closeTex:layers(close,side*2,8)}
 }
-export async function loadPalette(compact=false,afternoon=false,worker=null,colorsOnly=false){
+export async function loadPalette(compact=false,afternoon=false,worker=null,colorsOnly=false,blocks=null){
   const side=compact?256:512;
   const [sheets,sky]=await Promise.all([
-    loadSheets(compact,worker,colorsOnly?'colors':'all'),getImage(afternoon?'afternoon':'daylight',compact)
+    loadSheets(compact,worker,colorsOnly?'colors':'all',undefined,blocks),getImage(afternoon?'afternoon':'daylight',compact)
   ]);
   const palette=layers(sheets.pixels,side,76);
   const skies=new T.Texture(sky);skies.wrapS=T.RepeatWrapping;skies.needsUpdate=true;

@@ -8,6 +8,7 @@ Add new entries under **[Unreleased]** as part of your pull request.
 ## [Unreleased]
 
 ### Performance
+- Add optional WebGPU trials for grass visibility and compressed close-up surfaces, plus a scalar texture loader for browsers without SIMD (#398).
 - Public Campus sends smaller movement updates when both sides support them. Distant players update less often, while nearby players and fast vehicles keep frequent updates (#444).
 - Frame-budgeted incremental WebGL shader warmup (`src/shader-warmup.js`): compile 1–2 probes per slice with adaptive backoff, pause during active movement/turning, and yield between probe-building stages to eliminate main-thread CPU spikes.
 - Outdoor starts can show the campus while player models and unused vehicles finish loading. Indoor visits, badminton and photo exports wait for the models they need (#504).

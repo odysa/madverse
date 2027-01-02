@@ -6,7 +6,7 @@ import {execFileSync} from 'node:child_process';
 
 export function mergeAssets(previous,current){
   for(const item of readdirSync(previous,{withFileTypes:true})){
-    if(!item.isFile()||!/^[\w-][.\w-]*-[-\w]{8}\.(js|css)$/.test(item.name))
+    if(!item.isFile()||!/^[\w-][.\w-]*-[-\w]{8}\.(js|css|wasm)$/.test(item.name))
       throw Error('Unexpected Pages asset '+item.name);
     const from=join(previous,item.name),to=join(current,item.name);
     try{copyFileSync(from,to,constants.COPYFILE_EXCL)}

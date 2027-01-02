@@ -8,16 +8,16 @@ const layout=[[0,16],[16,8],[24,8],[32,20],[52,20],[72,4],[0,16],[16,8],[0,8]];
 // Keep the original indices in both stages, including on fallback.
 export function sheetIds(part){
   const ids=sheets.map((_,i)=>i);
+  if(part==='withoutClose')return ids.slice(0,8);
+  if(part==='close')return [8];
   return part==='colors'?ids.slice(0,6):part==='details'?ids.slice(6):ids
 }
 export function packSheets(side,canvas,part,wasm=true){
-  const kernel=wasm?atlasKernel():null;
+  const kernel=wasm?atlasKernel(wasm):null;
   const data={};
-  if(part!=='details')data.pixels=new Uint8Array(76*side*side*4);
-  if(part!=='colors'){
-    data.relief=new Uint8Array(24*side*side*4);
-    data.close=new Uint8Array(8*side*side*16)
-  }
+  if(part!=='details'&&part!=='close')data.pixels=new Uint8Array(76*side*side*4);
+  if(part!=='colors'&&part!=='close')data.relief=new Uint8Array(24*side*side*4);
+  if(part!=='colors'&&part!=='withoutClose')data.close=new Uint8Array(8*side*side*16);
   const ctx=canvas.getContext('2d',{willReadFrequently:true});
   if(!ctx)throw Error('Texture conversion unavailable');
   function copy(image,index){

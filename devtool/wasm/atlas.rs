@@ -17,6 +17,7 @@ pub extern "C" fn atlas_page() -> *mut u8 {
     core::ptr::addr_of_mut!(PIXELS).cast()
 }
 
+#[cfg(target_feature = "simd128")]
 #[inline]
 fn multiply(c: v128, a: v128) -> v128 {
     // For 0 <= x <= 65025, round(x/255) == ((x+128)*257)>>16.
@@ -24,6 +25,7 @@ fn multiply(c: v128, a: v128) -> v128 {
     u16x8_shr(i16x8_add(t, u16x8_shr(t, 8)), 8)
 }
 
+#[cfg(target_feature = "simd128")]
 #[inline]
 fn premultiply(rgba: v128) -> v128 {
     let alpha = i8x16_shuffle::<3, 3, 3, 3, 7, 7, 7, 7, 11, 11, 11, 11, 15, 15, 15, 15>(rgba, rgba);
@@ -39,19 +41,31 @@ fn premultiply(rgba: v128) -> v128 {
     u8x16_narrow_i16x8(low, high)
 }
 
+// Both callers supply complete 16-byte blocks within the two pages.
+// Source and destination are either identical or disjoint.
+#[inline]
+unsafe fn alpha(from: *const u8, to: *mut u8, bytes: usize) {
+    #[cfg(target_feature = "simd128")]
+    for i in (0..bytes).step_by(16) {
+        let value = v128_load(from.add(i).cast());
+        v128_store(to.add(i).cast(), premultiply(value));
+    }
+    #[cfg(not(target_feature = "simd128"))]
+    for i in (0..bytes).step_by(4) {
+        let a = *from.add(i + 3);
+        for channel in i..i + 3 {
+            let product = *from.add(channel) as u16 * a as u16;
+            *to.add(channel) = ((product + 127) / 255) as u8;
+        }
+        *to.add(i + 3) = a;
+    }
+}
+
 #[no_mangle]
 pub extern "C" fn atlas_alpha(bytes: usize) {
     assert!(bytes <= PAGE && bytes % 16 == 0);
     let p = atlas_page();
-    for i in (0..bytes).step_by(16) {
-        // SAFETY: this synchronous module has no imports or shared memory.
-        // The check above bounds every 16-byte access within PIXELS.
-        unsafe {
-            let ptr = p.add(i).cast::<v128>();
-            let rgba = v128_load(ptr);
-            v128_store(ptr, premultiply(rgba));
-        }
-    }
+    unsafe { alpha(p, p, bytes) }
 }
 
 // The input holds consecutive whole scanlines, e.g. eight rows of a
@@ -72,10 +86,7 @@ pub extern "C" fn atlas_tiles(line: usize, cols: usize, alpha: u32) -> *const u8
                 let from = src.add((row * cols + col) * line);
                 let to = dest.add((col * rows + row) * line);
                 if alpha & (1 << col) != 0 {
-                    for i in (0..line).step_by(16) {
-                        let value = v128_load(from.add(i).cast());
-                        v128_store(to.add(i).cast(), premultiply(value))
-                    }
+                    self::alpha(from, to, line)
                 } else {
                     core::ptr::copy_nonoverlapping(from, to, line)
                 }

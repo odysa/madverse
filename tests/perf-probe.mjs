@@ -165,3 +165,14 @@ assert.equal(wgProbe.active,false);
 assert.deepEqual(timerCalls,[[true,8],[false,undefined]]);
 assert.equal(wgProbe.snapshot().environment.gpuTimerSupported,true);
 console.log('Perf probe lifecycle, pacing, partial uploads, GPU samples, WebGPU gating and local log opt-in passed.');
+wgProbe.runtime.renderer.info.memory.surfaceBytes=11185024;
+wgProbe.startCapture();
+for(const [i,passes] of [{scene:4,lawnCull:.5},{scene:6}].entries()){
+  wgProbe.beginFrame(120+i*16,16);
+  nativeTimer.latest={passes,total:passes.scene+1};
+  wgProbe.endFrame(124+i*16)
+}
+const gpuCapture=wgProbe.stopCapture(opts);
+assert.equal(gpuCapture.gpuMs.nativePasses.scene.avg,5);
+assert.deepEqual(gpuCapture.gpuMs.nativePasses.lawnCull,{samples:1,avg:.5,p95:.5});
+assert.equal(gpuCapture.memory.surfaceBytes,11185024);

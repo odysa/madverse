@@ -18,7 +18,7 @@ export function sourceManifest(){
       else if(item.isFile()&&allow.test(item.name))files.push(path)
     }
   }
-  collect('public',/\.(?:gz|webp|png|jpe?g|avif|svg|woff2?|mp3|ogg|wav|txt|json|bin|glb)$/i);
+  collect('public',/\.(?:ktx2|gz|webp|png|jpe?g|avif|svg|woff2?|mp3|ogg|wav|txt|json|bin|glb)$/i);
   collect('docs',/\.(?:jpe?g|md|html|js|css|vtt|mp4)$/i);
   collect('art-source',/\.(?:png|webp|svg)$/i);
   collect('src',/\.(?:m?js|css|glsl|json)$/i);

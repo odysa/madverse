@@ -216,7 +216,8 @@ export class MeshCache{
     const r=this.entry(o),m=o.instanceMatrix,motion=o.geometry?.attributes?.motion,t=motion||o.instanceColor;
     if(r.matrix!==m||r.mv!==m.version||r.tint!==t||r.tv!==t?.version||o.count>r.count){
       const data=packInstances(o);
-      r.instances=this.upload(r.instances,data,GPUBufferUsage.VERTEX,r.frame===this.clock);
+      const usage=GPUBufferUsage.VERTEX|(this.computeLawn&&o.name==='Lawn'?GPUBufferUsage.STORAGE:0);
+      r.instances=this.upload(r.instances,data,usage,r.frame===this.clock);
       r.mv=m.version;r.matrix=m;r.tint=t;r.tv=t?.version;r.count=o.count
     }
     return r.instances

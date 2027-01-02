@@ -162,7 +162,7 @@ export class Runtime{
     const geometry=Promise.all([readCampus(),unpack(afternoon?'afternoon':'light')])
       .then(([world,bounce])=>this.build(world,bounce,afternoon,threaded,inside));
     const [,palette,initialDetails,visitors,heroVisitors,crowns,outside]=await Promise.all([
-      geometry,loadPalette(compact,afternoon,this.textureWorker,(inside||progressiveDetails)&&!this.native),
+      geometry,loadPalette(compact,afternoon,this.textureWorker,(inside||progressiveDetails)&&!this.native,this.native?.blocks),
       progressiveDetails
         ? loadDetails(true,this.textureWorker)
             .then(details=>({details,isCompact:true}))

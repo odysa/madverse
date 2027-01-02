@@ -29,6 +29,6 @@ Run the report before merging history. The WebGPU row includes the static entry 
 
 ## Open tabs
 
-Only Pages enables Vite chunk splitting. Deploy archives the current hashed JS and CSS in `dist-pages/assets` before adding those from the last two successful main deployments. Each archive expires after 30 days. Missing or expired archives warn and are skipped. Download failures and conflicting contents for a shared filename stop deployment. Public data files and HTML always come from the current build.
+Only Pages enables Vite chunk splitting. Deploy archives the current hashed JS, CSS and WASM in `dist-pages/assets` before adding those from the last two successful main deployments. Each archive expires after 30 days. Missing or expired archives warn and are skipped. Download failures and conflicting contents for a shared filename stop deployment. Public data files and HTML always come from the current build.
 
 The first deployment starts without archives. Tabs older than the retention window may need a reload. To return to a single entry, set Pages code splitting to false and keep the history step during the transition so recent split clients can still fetch their chunks.

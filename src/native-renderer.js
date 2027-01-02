@@ -13,6 +13,8 @@ import {NativeRays} from './native-rays.js';
 import {NativeTemporal} from './native-temporal.js';
 import {RayBudget} from './ray-budget.js';
 import {wantsCoverage} from './native-coverage.js';
+import {blockFormat} from './native-blocks.js';
+import {lawnCompute} from './native-lawn-compute.js';
 import {packLawn} from './native-lawn.js';
 import {Frustum,Matrix4,Vector3} from 'three';
 import {gpuTiming} from './native-timing.js';
@@ -68,11 +70,16 @@ export async function openNative(canvas,allowSoftware=false){
   if(!adapter||!allowSoftware&&(adapter.info?.isFallbackAdapter||adapter.isFallbackAdapter))return null;
   const stats=new URLSearchParams(location.search).get('stats')==='1';
   const wantTiming=stats||profiling;
+  const blocks=new URLSearchParams(location.search).get('ktx2')==='1'&&blockFormat(adapter.features);
+  const requiredFeatures=[];
+  if(wantTiming&&adapter.features.has('timestamp-query'))requiredFeatures.push('timestamp-query');
+  if(blocks)requiredFeatures.push(blocks.feature);
   let d;
-  if(wantTiming&&adapter.features.has('timestamp-query')){
-    try{d=await adapter.requestDevice({requiredFeatures:['timestamp-query']})}
-    catch{d=await adapter.requestDevice()}
-  }else d=await adapter.requestDevice();
+  try{d=await adapter.requestDevice({requiredFeatures})}
+  catch(error){
+    if(!requiredFeatures.length)throw error;
+    d=await adapter.requestDevice()
+  }
   const info=adapter.info;
   const meta={
     vendor:info?.vendor||'',
@@ -88,6 +95,7 @@ export async function openNative(canvas,allowSoftware=false){
 class NativeRenderer{
   constructor(canvas,d,adapter,stats=false){
     this.domElement=canvas;this.device=d;this.adapter=adapter;this.isNativeGPU=true;
+    this.blocks=blockFormat(d.features);
     this.capabilities={maxTextureSize:d.limits.maxTextureDimension2D};
     this.timer=gpuTiming(d,30,{active:stats,pinned:stats});this.matrices=new Map();
     this.frames=0;this.errors=[];this.cache=new MeshCache(d);
@@ -120,6 +128,12 @@ class NativeRenderer{
   }
   async prepare(game){
     this.game=game;nativeEnvironment(game);
+    if(new URLSearchParams(location.search).get('gpuLawn')==='1'&&this.device.limits.maxComputeInvocationsPerWorkgroup>=256){
+      try{
+        this.lawn=await lawnCompute(this.device);
+        this.cache.computeLawn=true
+      }catch(error){console.warn('Using CPU lawn visibility',error)}
+    }
     this.p=await pipelines(this.device,game,this.format);
     await this.p.post.prepare(this.optics.temporal);
     // writeTexture has consumed these CPU staging arrays by now. Keep
@@ -175,6 +189,7 @@ class NativeRenderer{
     this.foreground=null;
     this.optics.rays.begin();
     this.timer?.begin(this.frames);
+    this.lawn?.begin();
     this.encoder=d.createCommandEncoder({label:'Campus frame'});
     this.matrices.clear();this.shadowPasses=0;
     this.cache.begin(true);this.count=0;this.bones=0;this.views=0;this.overlay=false;this.target=null;
@@ -260,7 +275,8 @@ class NativeRenderer{
     for(const item of list){
       const {o,g,m,first,count}=item,a=g.attributes;
       let instances=item.instances,start=0,packed=false;
-      if(!shadow&&m.uniforms?.tufts&&o.isInstancedMesh&&o.instanceColor&&
+      const indirect=item.indirectOffset!==undefined;
+      if(!indirect&&!shadow&&m.uniforms?.tufts&&o.isInstancedMesh&&o.instanceColor&&
          (o.name==='Lawn'||o.name==='Meadow shoots'||o.name==='Border grass'||o.name==='Hedge leaves')&&
          cache.turfUsed+instances*20<=cache.turf.length){
         start=cache.turfUsed;
@@ -322,9 +338,13 @@ class NativeRenderer{
         if(last!==group){pass.setBindGroup(1,group);last=group}
       }
       pass.setBindGroup(0,page.group,[view,k*4]);
-      pass.setVertexBuffer(0,mesh.vertex||mesh.depth);pass.setVertexBuffer(1,packed?cache.lawnBuffer:cache.instance(o),start*4);
+      pass.setVertexBuffer(0,mesh.vertex||mesh.depth);
+      if(indirect)pass.setVertexBuffer(1,this.lawn.output,item.lawnOffset);
+      else pass.setVertexBuffer(1,packed?cache.lawnBuffer:cache.instance(o),start*4);
       if(g.index){
-        pass.setIndexBuffer(mesh.index,mesh.format);pass.drawIndexed(count,instances,first)
+        pass.setIndexBuffer(mesh.index,mesh.format);
+        if(indirect)pass.drawIndexedIndirect(this.lawn.indirect,item.indirectOffset);
+        else pass.drawIndexed(count,instances,first)
       }else pass.draw(count,instances,first);
       if(!o.isLine)this.info.render.triangles+=Math.floor(count/3)*instances;
       this.info.render.calls++
@@ -376,6 +396,10 @@ class NativeRenderer{
     const fx=outside&&particleState(g),wet=fx&&(fx.rain?.visible||fx.points.visible);
     const rays=this.optics.rays;
     const trace=rays.active&&(outside||(overlay&&scene===g.kayak?.scene));
+    if(outside&&this.lawn){
+      this.lawn.prepare(this,opaque);
+      this.lawn.prepare(this,alpha)
+    }
     const pass=encoder.beginRenderPass({label:overlay?'Cockpit':'Campus',
       colorAttachments:[ms?{...color,view:ms.color,resolveTarget:this.hdr,storeOp:'discard'}:color],
       timestampWrites:this.timer?.pass(overlay?'cockpit':'scene'),
@@ -440,6 +464,13 @@ class NativeRenderer{
     for(const old of this.retire)old.destroy();
     this.retire.length=0;
     this.timer?.read();this.cache.flush();this.frames++;this.pending++;
+    const memory=this.info.memory;
+    memory.textures=this.p.surface.memory.count;
+    memory.surfaceBytes=this.p.surface.memory.bytes;
+    memory.meshBytes=this.cache.bytes+(this.cache.lawnBuffer?.size??0);
+    memory.lawnComputeBytes=this.lawn?.bytes??0;
+    this.info.render.indirectDraws=this.lawn?.draws??0;
+    this.info.render.lawnCandidates=this.lawn?.roots??0;
     d.queue.onSubmittedWorkDone().then(()=>this.pending--,()=>this.pending--);
     this.encoder=null
   }
@@ -449,6 +480,7 @@ class NativeRenderer{
     this.p?.destroy();
     this.optics.rays.release();
     this.optics.temporal.destroy();
+    this.lawn?.destroy();
     this.cache.destroy();
     this.motorcycle?.uniform?.destroy();
     for(const page of this.pages)page?.buffer?.destroy();

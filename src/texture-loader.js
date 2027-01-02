@@ -3,7 +3,8 @@ import {openModule} from './module-worker.js';
 import {asset,imageFromBlob} from './game-assets.js';
 
 const params=new URLSearchParams(globalThis.location?.search);
-const enabled=params.get('wasm')!=='off'&&params.get('atlasWasm')!=='off';
+const enabled=params.get('wasm')==='off'||params.get('atlasWasm')==='off'?false:
+  params.get('atlasWasm')==='scalar'?'scalar':true;
 async function threaded(source,side,downloads,part,wasm){
   const {worker,url}=openModule(source,'Campus textures');
   let timer,running=true;
@@ -36,7 +37,19 @@ async function threaded(source,side,downloads,part,wasm){
   }
 }
 
-export async function loadSheets(compact,source=null,part='all',wasm=enabled){
+export async function loadSheets(compact,source=null,part='all',wasm=enabled,blocks=null){
+  if(blocks&&!compact&&part==='all'&&source&&typeof Worker==='function'){
+    // Run the independent transcode alongside the other sheets. A blocked
+    // worker or unsupported codec only retries the missing sheet.
+    const [data,close]=await Promise.all([
+      loadSheets(false,source,'withoutClose',wasm),
+      import('./close-ktx.js').then(m=>m.closeBlocks(blocks)).catch(async error=>{
+        console.warn('Using WebP close surfaces',error);
+        return (await loadSheets(false,source,'close',wasm)).close
+      })
+    ]);
+    return {...data,close}
+  }
   const side=compact?256:512;
   const folder=compact?'art/compact/':'art/';
   const downloads=sheetIds(part).map(i=>[i,asset(folder+sheets[i]+'.webp',r=>r.blob())]);
