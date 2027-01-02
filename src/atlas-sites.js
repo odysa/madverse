@@ -60,7 +60,7 @@ export class SiteLayer {
   get focus() {
     const {selected,state}=this.atlas;
     const site=selected||state.target;
-    return site&&destinationGroup(site)!=='places'?site:null;
+    return site&&(site.district||destinationGroup(site)!=='places')?site:null;
   }
 
   // Hit-testing the actual roof also serves sites whose names were suppressed.
@@ -192,7 +192,7 @@ export class SiteLayer {
     const spot=p&&anchor(p,'#b51f31');
     if (spot) {
       const b=this.button(p.id,p,true);
-      b.classList.remove('compact');
+      b.classList.remove('compact','away');
       const width=ctx.measureText(b.lastChild.textContent).width+5;
       this.position(b,spot.x,spot.y,width,mobile?28:34,available,occupied);
     }
@@ -254,11 +254,14 @@ export class SiteLayer {
         const priority=hover||query||browse;
         if (!hover) {
           if (d.matches&&!d.matches.has(p.id)) continue;
-          if (!priority&&k<(academic?(mobile?.36:.505):.37)) continue;
+          if (!priority&&!p.district&&k<(academic?(mobile?.36:.505):.37)) continue;
           if (academic&&!priority&&(landmarks.has(p.mapId)||!p.code&&k<1.01&&!featured.has(p.mapId))) continue;
           if (academic&&k<.94&&!priority&&!featured.has(p.mapId)) continue;
         }
-        const x=pos.x+(p.labelX??p.x)*k,y=pos.y+(p.labelZ??p.z)*k;
+        let x=pos.x+(p.labelX??p.x)*k,y=pos.y+(p.labelZ??p.z)*k;
+        // On the campus overview a district waits at the edge it lies beyond.
+        const away=!!p.district&&k<.53&&(x<24||x>w-24||y<24||y>h-24);
+        if (away) { x=clamp(x,24,w-24); y=clamp(y,24,h-24); }
         if (x<4||x>w-4||y<4||y>h-4) continue;
         const tight=priority||many;
         const space=many||query?32:browse?(k>.84?48:68):k>1?68:103;
@@ -271,8 +274,9 @@ export class SiteLayer {
         const b=this.button(p.id,p);
         const free=reserved.length?(a,b,c,d)=>available(a,b,c,d)&&!reserved.some(t=>
           t.p!==p&&t.x>a-16&&t.x<c+16&&t.y>b-16&&t.y<d+16):available;
-        const label=this.position(b,x,y,this.widths.get(key),span,free,occupied);
+        const label=this.position(b,x,y,this.widths.get(key)+(away?13:0),span,free,occupied);
         b.classList.toggle('compact',!label&&academic);
+        b.classList.toggle('away',away);
         centers.push({x,y});
       }
       ctx.restore();

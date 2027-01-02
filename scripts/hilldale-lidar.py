@@ -15,7 +15,7 @@ DEPTH = 10          # about one ground return per square metre
 PAD = 12            # as in scripts/hilldale.py
 folder = Path(sys.argv[1])
 folder.mkdir(parents=True, exist_ok=True)
-west, north, south = map(int, sys.argv[2:5]) if len(sys.argv) > 2 else (-4608, -128, 768)
+west, north, south = map(int, sys.argv[2:5]) if len(sys.argv) > 2 else (-5760, -128, 768)
 
 def cache(name):
     path = folder/name.split('/')[-1]

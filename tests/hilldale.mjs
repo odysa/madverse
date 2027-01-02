@@ -10,7 +10,8 @@ import {oneWay} from '../src/oneway.js';
 import {WorldStream} from '../src/stream.js';
 import {districtSeed,openDistrict} from '../src/district-packets.js';
 import {Drone} from '../src/drone.js';
-import {limitHilldale,roomState} from '../src/hilldale.js';
+import {limitHilldale,reachesWest,roomState} from '../src/hilldale.js';
+import {resolveDestination} from '../src/destinations.js';
 import {sample,validSample} from '../src/room-wire.js';
 
 const read=name=>gunzipSync(readFileSync(new URL('../public/world/'+name+'.gz',import.meta.url)));
@@ -39,10 +40,13 @@ for(let z=north;z<=south;z++)
   assert(Math.abs(world.altitude(east-.001,z)-world.survey(east,z))<.01,'seam at '+z);
 const worker=openDistrict(structuredClone(districtSeed({...world,treesGrid:null})));
 const avenue=world.roads.filter(r=>r[3]==='University Avenue'&&r[0]===1);
-const onAvenue=x=>avenue.reduce((best,r)=>{const c=closest(r[4],x,205);return c.dist<best.dist?c:best},{dist:Infinity});
-let last;
+const onAvenue=(x,from)=>avenue.reduce((best,r)=>{const c=closest(r[4],x,from);return c.dist<best.dist?c:best},{dist:Infinity});
+// It turns northwest near the end and leaves the district at the north limit.
+let last,side=205;
 for(let x=-3400;x>=world.west.west;x--){
-  const {z,dist}=onAvenue(x);
+  const {z,dist}=onAvenue(x,side);
+  if(z<world.west.north+2){assert(x<-5300,'avenue ends at '+x);break}
+  side=z;
   assert(dist<20,'no avenue at '+x);
   assert(world.roadway(x,z),'no pavement at '+[x,z]);
   assert.equal(world.collide(x,z),null,'blocked avenue at '+[x,z]);
@@ -53,7 +57,7 @@ for(let x=-3400;x>=world.west.west;x--){
 }
 
 // The streets of the mall are open from end to end.
-for(const name of ['North Midvale Boulevard','Price Place','Hilldale Boulevard','The Plaza','Frey Street','Kelab Drive','Heather Crest']){
+for(const name of ['North Midvale Boulevard','Price Place','Hilldale Boulevard','The Plaza','Frey Street','Kelab Drive','Heather Crest','Sheboygan Avenue','North Eau Claire Avenue']){
   let steps=0;
   for(const r of patch.roads)if(r[3]===name)for(let i=2;i<r[4].length;i+=2){
     const [x,z,X,Z]=r[4].slice(i-2,i+2),long=Math.hypot(X-x,Z-z);
@@ -113,7 +117,7 @@ assert(drone.inside(-3700,190)&&!drone.inside(w-5,190)&&!drone.inside(-3700,n-5)
 // Ground tiles exist under everything a visitor can stand on.
 const stream=new WorldStream(new T.Scene(),world,{solid:new T.ShaderMaterial(),sun:new T.Vector3(.68,.6,.46),u:{}});
 const tiles=new Set();
-for(const [x,z] of [[w,190],[w,s],[-3700,n],[-3700,s]]){
+for(const [x,z] of [[w,190],...Array.from({length:6},(_,i)=>w+i*(-3700-w)/5).flatMap(x=>[[x,n],[x,s]])]){
   stream.schedule(x,z);
   for(const j of stream.jobs)if(j.kind==='g'){
     tiles.add(j.x+','+j.z);
@@ -154,9 +158,19 @@ for(const [id,name,,x,z,X,Z] of patch.shops){
   assert.notEqual(world.collide(u,v,.1),'building','front against a wall: '+[name,u,v])
 }
 
+// The stop on the map is on open ground and faces a shop. A room closes it.
+const stop=resolveDestination('hilldale');
+assert.equal(world.collide(stop.x,stop.z,.5),null,'the map stop is blocked');
+assert(patch.shops.some(([,,,x,z,X,Z])=>Math.hypot((x+X)/2-stop.x,(z+Z)/2-stop.z)<stop.radius));
+assert(reachesWest(world,stop.x,stop.z));
+limitHilldale(world,{x:-3400},true);assert(!reachesWest(world,stop.x,stop.z));
+limitHilldale(world,{x:-3400},false);
+
 // Paint and traffic direction come with the data.
 for(const [i,style] of patch.crossings)assert.equal(crossingTreatment(patch.roads[i][4]),style);
 for(const [i,way] of patch.oneway)assert.equal(oneWay(patch.roads[i]),way);
-const main=patch.roads.filter(r=>r[3]==='University Avenue'&&r[0]===1);
+// West of this it is a single road across the railroad, then divided again. That
+// part has both kinds and is left out.
+const main=patch.roads.filter(r=>r[3]==='University Avenue'&&r[0]===1&&Math.min(...r[4].filter((_,i)=>i%2===0))>-5026);
 assert(main.length&&main.every(r=>oneWay(r)),'both carriageways are one-way');
 console.log('Hilldale',{buildings:patch.buildings.length,shops:patch.shops.length,trees:patch.trees.length,travel:Math.round(-3474-w)+' m farther'});

@@ -102,6 +102,7 @@ import {stateStorefrontModels} from './street-storefronts.js';
 import {state200100Models} from './state-200-100-blocks.js';
 import {universityAveModels} from './street-university-ave.js';
 import {hilldaleModels} from './hilldale-mall.js';
+import {sheboyganModels} from './sheboygan-avenue.js';
 import {fuguExterior} from './fugu-exterior.js';
 import {luckysId} from './street-luckys-site.js';
 import {luckys} from './street-luckys.js';
@@ -110,7 +111,7 @@ import {isGreekMansion,greekRowHouse,dressGreekRow} from './greek-row.js';
 
 const streetLandmarks=new Map([
   [eastStop,eastCanopy],[lutherId,luther],
-  ...northModels,...gorhamModels,...stateStorefrontModels,...state200100Models,...universityAveModels,...hilldaleModels,[1059739111,olive],
+  ...northModels,...gorhamModels,...stateStorefrontModels,...state200100Models,...universityAveModels,...hilldaleModels,...sheboyganModels,[1059739111,olive],
   [338130757,presHouseApartments],[360719077,presHouseChapel],
   [880849781,ovation],[425416196,globe],[102378509,fuguExterior],
   [98799451,overture],[102744378,frances],[102737839,gritty],

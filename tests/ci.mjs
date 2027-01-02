@@ -77,6 +77,8 @@ test('shared paths select both sides; multiple inputs deduplicate work',()=>{
     includes(select([file]).node,'henry');
   for(const file of ['src/hilldale.js','public/world/hilldale.gz','src/geo.js','src/crossings.js','src/oneway.js','tests/hilldale.mjs'])
     includes(select([file]).node,'hilldale');
+  for(const file of ['src/sheboygan-avenue.js','public/world/hilldale.gz','tests/sheboygan-avenue.mjs'])
+    includes(select([file]).node,'sheboygan-avenue');
   // Students keep their footing, step aside and hold still for a photo.
   for(const file of ['src/people.js','src/life-walk.js','tests/human-gait.mjs'])
     includes(select([file]).node,'human-gait');

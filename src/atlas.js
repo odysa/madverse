@@ -27,7 +27,8 @@ import {
 } from './atlas-directory.js';
 import { SiteLayer } from './atlas-sites.js';
 import { SceneLabels } from './atlas-scene.js';
-import { TEACHING } from './destinations.js';
+import { TEACHING, hilldale } from './destinations.js';
+import { reachesWest } from './hilldale.js';
 import './atlas.css';
 
 const footprints=new Set(TEACHING.map(p=>p.osm));
@@ -576,7 +577,8 @@ function miniMap(canvas,base,state,s,dpr,route,peers,run,flock) {
   // On the edge of the minimap the route already supplies a
   // directional marker. Inside the disk use the hunt's own symbol.
   const rim=target?.bird&&distance(state,target)*k>=r-13*factor;
-  const places=target&&(!target.bird||rim)&&!PLACES.includes(target)?[target,...PLACES]:PLACES;
+  const spots=[...PLACES,hilldale];
+  const places=target&&(!target.bird||rim)&&!spots.includes(target)?[target,...spots]:spots;
   for (const place of places) {
     const active=place.id===target?.id;
     const mark=active&&path?.length&&route.water||place;
@@ -1035,6 +1037,13 @@ export class Atlas {
     }
     this.action('travel').innerHTML=d<1||route?.landfall ?
       `${icon(Navigation,16)} Reset view` : `${travel} ${icon(ArrowRight,17)}`;
+    // Rooms end at the campus boundary.
+    const closed=place.x<this.world.minX&&!reachesWest(this.world,place.x,place.z);
+    this.action('travel').disabled=closed;
+    if (closed) {
+      this.action('route').disabled=!target;
+      this.card.querySelector('.atlas-distance').textContent='Leave the room to visit Hilldale';
+    }
   }
   list(show) {
     this.el.classList.toggle('atlas-list-open',show);

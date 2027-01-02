@@ -1,4 +1,4 @@
-"""Build the addition west of the campus survey: University Avenue and Hilldale.
+"""Build the addition west of the campus survey: University Avenue, Hilldale and Sheboygan Avenue.
 Run from the repository root. See tests/hilldale-references.md for the inputs.
 python3 scripts/hilldale.py osm.json lidar-folder [west north south]
 """
@@ -20,9 +20,8 @@ from scipy.ndimage import gaussian_filter, maximum_filter, median_filter
 from shapely.geometry.polygon import orient
 from grid import project
 
-random.seed(3584)
 EAST = -3584
-WEST, NORTH, SOUTH = map(int, sys.argv[3:6]) if len(sys.argv) > 3 else (-4608, -128, 768)
+WEST, NORTH, SOUTH = map(int, sys.argv[3:6]) if len(sys.argv) > 3 else (-5760, -128, 768)
 PAD = 12            # metres of lidar kept around the rectangle
 STEP = 4            # metres between the stored elevation samples
 LAKE = 259.04       # the lake level of scripts/compile.py
@@ -69,6 +68,21 @@ print('seam against the campus survey, m: median %.3f, 95%% within %.3f, max %.3
 
 # --- Map features, with the rules of scripts/compile.py ---
 osm = json.loads(Path(sys.argv[1]).read_text())
+
+# The game has no bridges here. Where the avenue leaves the ground to cross the
+# railroad, it comes down a bank of its own at 6% and climbs again at the end.
+SPANS = {30741905, 251091441}
+deck = S.line_merge(S.union_all([S.LineString([project(q['lon'], q['lat']) for q in o['geometry']])
+                                 for o in osm['elements'] if o['id'] in SPANS and o.get('geometry')]))
+if deck.geom_type == 'LineString' and deck.intersects(rect):
+    a, c, A, C = (int(round(v)) for v in deck.buffer(26).bounds)
+    X, Z = np.meshgrid(np.arange(max(a, x0), min(A, x0+w)+1), np.arange(max(c, z0), min(C, z0+h)+1))
+    spot = S.points(X, Z)
+    side, run = S.distance(deck, spot), S.line_locate_point(deck, spot)
+    ends = [float(ground[round(z)-z0, round(x)-x0]) for x, z in (deck.coords[0], deck.coords[-1])]
+    bank = np.maximum(ends[0]-.06*run, ends[1]-.06*(deck.length-run))-.5*np.maximum(side-9, 0)
+    near = np.s_[Z[0, 0]-z0:Z[-1, 0]-z0+1, X[0, 0]-x0:X[0, -1]-x0+1]
+    ground[near] = np.maximum(ground[near], bank)
 seams = [(p[i], p[i+1]) for *_, p in city['roads'] for i in (0, len(p)-2) if p[i] == EAST]
 
 def flat(points, snap=False):
@@ -178,6 +192,9 @@ for o in osm['elements']:
 # The hotel is newer than the lidar. Booking sites list 11 floors, and a street
 # photo shows a tower at the west end. The low wing's height is a guess.
 HOTEL, TOWER_EDGE, TOWER, WING = 545369207, -4493, 34.7, 7.6
+# So are two buildings of Madison Yards without a height on the map. They are
+# estimates from street photographs: five decks, and a shop of two tall floors.
+NEWER = {1175813037: ('15.5', '5'), 415934753: ('9.2', '2')}
 def tenancy(t):
     return 'building:part' in t and 'indoor' not in t and 'leisure' not in t or t.get('leisure') == 'fitness_centre' and 'indoor' not in t
 tenants = [(t, p) for _, t, p in shapes if tenancy(t)]
@@ -208,6 +225,8 @@ def outlines(i, t, p):
         a, c, A, C = p.bounds
         return [(i, {**t, 'height': str(y)}, q) for box, y in ((S.box(a, c, TOWER_EDGE, C), TOWER), (S.box(TOWER_EDGE, c, A, C), WING))
                 for q in polygons(p.intersection(box))]
+    if i in NEWER:
+        t = {**t, **dict(zip(('height', 'building:levels'), NEWER[i]))}
     if i not in malls:
         return [(i, t, p)]
     base = max(.25, float(np.median([alt(*q) for q in p.exterior.coords])))
@@ -344,6 +363,9 @@ for building in out['buildings']:
 taken, hard = raster(blockers), raster([p for p in paved if not p.is_empty])
 crowns = maximum_filter(canopy, size=7)
 used = defaultdict(list)
+def dice(x, z):
+    # Drawn from the position, so that a wider map leaves the other trees alone.
+    return random.Random(f'{x:.1f},{z:.1f}').random()
 def plant(x, z, height, found, leaf=0):
     j, k = round(z)-z0, round(x)-x0
     if not (WEST < x < EAST and NORTH < z < SOUTH) or taken[j, k] or (found and hard[j, k]):
@@ -365,7 +387,7 @@ for o in osm['elements']:
         continue
     if t.get('natural') == 'tree':
         height = crowns[round(z)-z0, round(x)-x0]
-        plant(x, z, height if 4 <= height <= 31 else random.uniform(7.8, 14.7), False, int(t.get('leaf_type') == 'needleleaved'))
+        plant(x, z, height if 4 <= height <= 31 else 7.8+6.9*dice(x, z), False, int(t.get('leaf_type') == 'needleleaved'))
     for k in ('highway', 'amenity'):
         if t.get(k) in fixtures:
             out['props'].append([t[k], round(x, 1), round(z, 1), size(t.get('direction'), -1)])
@@ -374,7 +396,8 @@ zz, xx = np.where((peaks == maximum_filter(peaks, size=9)) & (peaks > 4.3))
 for n in np.argsort(peaks[zz, xx])[::-1]:
     v = crowns[zz[n], xx[n]]
     if 4.5 <= v <= 32:
-        plant(x0+int(xx[n]), z0+int(zz[n]), v, True, int(random.random() < .079))
+        x, z = x0+int(xx[n]), z0+int(zz[n])
+        plant(x, z, v, True, int(dice(x, z) < .079))
 
 # Centimetres above the lake, one row per STEP metres south, delta coded.
 grade = np.rint(ground[PAD:PAD+SOUTH-NORTH+1:STEP, PAD:PAD+EAST-WEST+1:STEP]*100).astype(int)

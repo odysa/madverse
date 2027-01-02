@@ -1284,6 +1284,7 @@ function areaName(nearest,distance,{x,z,mode}=state){
   }
   if(name)return name;
   if(z<-410)return 'Lakeshore Nature Preserve';
+  if(x<-4620&&z>205)return 'Hill Farms';
   if(x<-4180&&z>205)return 'Hilldale';
   if(x<-3584)return z<195?'Shorewood Hills':'Near West Side';
   if(x<-1690)return 'West Campus';
