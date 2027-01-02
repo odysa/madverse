@@ -6,7 +6,7 @@ import {
   Dumbbell, createElement,
 } from 'lucide';
 import {
-  DirectoryIndex, TEACHING, green, nick, bakke, destinationGroup, resolveDestination, roomDestination,
+  DirectoryIndex, TEACHING, hilldale, green, nick, bakke, destinationGroup, resolveDestination, roomDestination,
 } from './destinations.js';
 
 import { squareStop } from './capitol-square.js';
@@ -136,7 +136,7 @@ export class AtlasDirectory {
     this.atlas.action('group-food').hidden=!extras.length;
     if (!extras.length&&this.group==='food') this.group='places';
     this.atlas.action('group-games').hidden=!this.atlas.onGame;
-    this.sites=[...TEACHING,green,nick,bakke,squareStop,...extras];
+    this.sites=[hilldale,...TEACHING,green,nick,bakke,squareStop,...extras];
     this.show();
   }
 
@@ -297,7 +297,7 @@ export class AtlasDirectory {
         sub=roomCount(p)+' · '+terms;
       }
     } else if (group==='places') {
-      sub=match||'Landmark';
+      sub=match||(p.district?'Shopping district':'Landmark');
     } else if (group==='games') {
       sub=match||p.area;
     } else {

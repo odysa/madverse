@@ -10,7 +10,7 @@ import { Street } from '../src/street.js';
 import { Player } from '../src/player.js';
 import { Guide } from '../src/guide.js';
 import * as T from 'three';
-import { DirectoryIndex, resolveDestination, roomDestination, TEACHING } from '../src/destinations.js';
+import { DirectoryIndex, resolveDestination, roomDestination, destinationGroup, TEACHING } from '../src/destinations.js';
 import { visibleSites } from '../src/atlas-scene.js';
 import { SiteLayer } from '../src/atlas-sites.js';
 import { academicDoors } from '../src/directory-doors.js';
@@ -83,6 +83,11 @@ for (const [q,id] of [
   ['Discovery Building','uw-648'],['420 Henry Mall','uw-352'],
   ['433 Babcock Drive','uw-351'],['1220 Linden Drive','uw-481'],['MSB 1220','uw-551-r1220'],['Helen C. White Hall','uw-490'],
 ]) assert.equal(directory.search(q)[0]?.place.id,id,q);
+// A district is a stop with a name on the map, not one of the 17 landmarks.
+for (const q of ['Hilldale','hilldale mall','Apple Store','lululemon','Price Place'])
+  assert.equal(directory.search(q)[0]?.place.id,'hilldale',q);
+assert.equal(destinationGroup(resolveDestination('hilldale')),'places');
+assert(!PLACES.some(p=>p.id==='hilldale'));
 for (const q of ['chem room 9999','Chazen 180','Smith Greenhouse B344','Chem 344','Chem 2344 offline','Chem B344 in service']) {
   assert.deepEqual(directory.search(q),[],q);
 }

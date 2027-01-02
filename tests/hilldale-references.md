@@ -41,7 +41,20 @@ These heights are assumptions:
 | Target from University Avenue | [2025-10-26](https://api.panoramax.xyz/#focus=pic&pic=1480056e-f82e-462a-9f26-fc2e9838e667), [2025-10-26](https://api.panoramax.xyz/#focus=pic&pic=3d42da1f-a614-4c9d-a855-d7d6e42945cb), [2025-10-26](https://api.panoramax.xyz/#focus=pic&pic=bf6e294b-4824-4e69-87ec-3ea0379a65f7), [2025-11-26](https://api.panoramax.xyz/#focus=pic&pic=68ba761e-1ecc-4368-a126-3b9bdaf3b9f4), [2025-11-26](https://api.panoramax.xyz/#focus=pic&pic=485bbe9e-741c-4e18-88c0-80e948ad7c65) |
 | Hotel, from a distance | [2025-10-22](https://api.panoramax.xyz/#focus=pic&pic=be29dfc4-8f3d-4097-b826-7b6f4feb9082) |
 
-There were no open photographs of Price Place north of the south end, of The Plaza or of Hilldale Way. Everything there except the name, place and width of a shop is an estimate: walls, colors, signs, awnings and doors. So are both Macy's entrances, the market's entrance, the north ramp, which copies the south one, the low wing of the hotel, the side each name is on at the corner of Frey Street, and the width of each house in the rows.
+There were no open photographs of Price Place north of the south end, of The Plaza or of Hilldale Way. `src/hilldale-stores.js` and a few entries in `src/hilldale-mall.js` follow photographs published by the shops, the mall or its architects instead. They are under copyright, so they only informed the layout, colors and materials. None is in the repository, and nothing was traced.
+
+| Front | Source | Taken from it |
+| --- | --- | --- |
+| Apple | [Apple Hilldale](https://www.apple.com/retail/hilldale/) | Portal of pale panels in twelve columns, five clear panes with the doors in the middle one, light ceiling with four dark tracks, oak tables and niches, screen on the back wall, white brick at the sides |
+| Sur La Table | [Arrowstreet](https://www.arrowstreet.com/portfolio/hilldale-shopping-center/) | Tan stone, dark grey front, striped awnings, red doors, steel pylon |
+| Macy's on Price Place | [Arrowstreet](https://www.arrowstreet.com/portfolio/hilldale-shopping-center/) | Bowed glass hall in dark green frames, brick piers on stone bases, pavilions. That this hall is the one on Price Place is inferred from the plan |
+| Faherty | [Arrowstreet](https://www.arrowstreet.com/portfolio/hilldale-shopping-center/) | White panels and black awnings of an earlier tenant at the corner |
+| Crescendo, Forage Kitchen, Rowan and Lush | [The Plaza](https://hilldale.com/tenants/the-plaza/) and [Hilldale](https://hilldale.com/) | Cream panels, piers of split stone, black frames, pylons between shops |
+| Levi's | [KSW Construction](https://kswconstruction.com/lululemon/) | Dark brick, cedar sign and pale wood frames of an earlier tenant at 574 |
+
+lululemon is at [578 N Midvale Boulevard](https://hilldale.com/tenants/newlululemon/). No photograph of that front was found, so its walls, windows and displays are an estimate. Its door is on the short wall that cuts the corner of the block. The room behind the glass of the Apple Store is 8.5 m deep and cannot be entered.
+
+Everything else there except the name, place and width of a shop is an estimate: walls, colors, signs, awnings and doors. So are Macy's entrance on the west side, the market's entrance, the north ramp, which copies the south one, the low wing of the hotel, the side each name is on at the corner of Frey Street, and the width of each house in the rows.
 
 The south end has no tenants in the map, so those four fronts are placed by hand. Title Nine is in the map twice, and both places have its name. Names are lettered in the alphabet of the game. There are no logos.
 

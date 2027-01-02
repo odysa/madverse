@@ -1,12 +1,14 @@
 /** Hilldale: the shops along Price Place and The Plaza, Target, the two ramps
  * and the hotel. The district data gives every tenant its stretches of wall,
  * see tests/hilldale-references.md. This file only says what a tenant looks
- * like. The south end and the corner at Heather Crest follow photographs.
- * The fronts north of them are estimates. Names are lettered, never logos. */
+ * like. The south end, the corner at Heather Crest and some fronts on The
+ * Plaza follow photographs, the others are estimates. Fronts that need more
+ * than this are in hilldale-stores.js. Names are lettered, never logos. */
 import {shade} from './mesh.js';
 import {streetBuilding,survey,part,entrance,lettering,bladeSign} from './street-kit.js';
 import {face,blade,belt,glazing,recess,doors,threshold} from './landmark-corridor-kit.js';
 import {flatCanopy,slopedAwning,mixedText} from './street-university-ave.js';
+import {apple,lululemon,surLaTable,macysHall,pylon} from './hilldale-stores.js';
 import {STREET_BRICK as B,CUT_STONE as S,ENAMEL,IRON_SASH as I,MILK_GLASS,PANELS as P,PAINTED_SASH} from './landmark-surfaces.js';
 
 // Smooth painted stucco. The siding tile would draw boards.
@@ -19,14 +21,16 @@ const clear=0xccd7d9,tower=0x86a9ad;
  * [lettering, wall, {sign, ink, awning, canopy, frame, base, upper, blade}]
  * sign is the color of a band behind the letters. Without it they stand on
  * the wall. A name that is not listed gets a plain front of its own. */
+// Cream panels over piers of tan split stone line The Plaza.
+const panel=0xe4d5b8,stone=[S,0xc9b18a];
 const plain=[[B,red],[B,tan],[S,limestone],[SI,white],[B,brown],[P,grey]];
 const tenants={
   "Macy's":["MACY'S",[B,buff],{ink:0xb3272d,size:1.1}],
   'Cafe Hollander':['CAFE HOLLANDER',[B,brown],{sign:0x20362c,ink:0xe9d9a8,awning:[0x25463a]}],
   'Free People':['FREE PEOPLE',[SI,white],{ink,frame:0x5d6a5d}],
-  'Forage Kitchen':['FORAGE KITCHEN',[SI,0xd9d4c6],{sign:0x3c5a41,awning:[0x3c5a41]}],
+  'Forage Kitchen':['FORAGE KITCHEN',[SI,panel],{pier:stone,sign:0xd5622c,pylon:true}],
   Blended:['BLENDED',[P,grey],{sign:charcoal}],
-  'Crescendo Espresso Bar':['CRESCENDO',[B,red],{sign:0x2c2522,awning:[0x7b2f28]}],
+  'Crescendo Espresso Bar':['CRESCENDO',[P,0x2f3336],{pier:stone,ink:ivory,frame:ink,pylon:true}],
   bluemercury:['BLUEMERCURY',[S,white],{ink:0x1f3b57,canopy:0x1f3b57}],
   UNTUCKit:['UNTUCKIT',[P,slate],{ink:ivory}],
   'title nine':['TITLE NINE',[B,tan],{sign:0x8d2f2c}],
@@ -34,7 +38,7 @@ const tenants={
   'Kendra Scott':['KENDRA SCOTT',[SI,0xf0ecdf],{ink:0x3a3a3a,awning:[0xe5c64f]}],
   Bartaco:['BARTACO',[SI,white],{ink:0x2b3f4c,awning:[0xe8e3d4,0x3f6d86]}],
   'The University Book Store':['UNIVERSITY BOOK STORE',[B,red],{sign:0x8f1d22}],
-  'Apple Store, Hilldale':['',[S,0xd6d3cb],{open:true,frame:0xb9bcbd}],
+  'Apple Store, Hilldale':['APPLE',[B,0xd8d4ca],{draw:()=>apple}],
   'L.L.Bean':['L.L.BEAN',[SI,0xd8d0bd],{ink:0x24452f,canopy:0x24452f}],
   'Wisconsin Design Team':['WISCONSIN DESIGN TEAM',[B,tan],{sign:ink}],
   "Morgan's Shoes":["MORGAN'S SHOES",[B,brown],{sign:0x2c3f50}],
@@ -43,12 +47,12 @@ const tenants={
   'Fannie May':['FANNIE MAY',[S,limestone],{sign:0x6b2536}],
   'White House Black Market':['WHITE HOUSE BLACK MARKET',[SI,white],{sign:ink}],
   Spectrum:['SPECTRUM',[P,grey],{sign:0x12405f}],
-  LoveSac:['LOVESAC',[P,charcoal],{ink:ivory}],
-  'Sur La Table':['SUR LA TABLE',[S,cream],{ink:0x5c1f22,awning:[0x5c1f22]}],
+  LoveSac:['LOVESAC',[SI,0xeceae3],{ink:0x2b3f55,frame:white}],
+  'Sur La Table':['SUR LA TABLE',[S,0xc6ab85],{draw:()=>surLaTable}],
   Madewell:['MADEWELL',[SI,0xe6e2d6],{ink}],
-  'Faherty Madison':['FAHERTY',[SI,0xa98f72],{ink:ivory,canopy:0x5f4a36}],
-  Lush:['LUSH',[P,ink],{ink:ivory}],
-  Rowan:['ROWAN',[SI,0xe9d8cc],{ink:0x8a4a3c}],
+  'Faherty Madison':['FAHERTY',[SI,0xeeece5],{ink:0x5d4626,awning:[ink],frame:ink}],
+  Lush:['LUSH',[SI,panel],{pier:stone,sign:ink,frame:ink,pylon:true}],
+  Rowan:['ROWAN',[SI,panel],{pier:stone,ink:0xfffdf6,sign:ink,frame:ink}],
   Anthropologie:['ANTHROPOLOGIE',[SI,0xc9bda6],{ink:0x3b372f,frame:0x59493a}],
   Indochino:['INDOCHINO',[B,brown],{sign:0x1d2733}],
   Evereve:['EVEREVE',[S,cream],{ink,canopy:ink}],
@@ -56,8 +60,9 @@ const tenants={
   'Shake Shack':['SHAKE SHACK',[P,charcoal],{ink:ivory,canopy:0x4a7a3f}],
   'Ulla Eyewear':['ULLA EYEWEAR',[SI,white],{ink}],
   Twigs:['TWIGS',[B,tan],{sign:0x3d4a35}],
-  "Levi's":["LEVI'S",[B,red],{sign:0xa3222b}],
-  Lululemon:['LULULEMON',[S,0xdedad0],{ink:0xa5262c}],
+  "Levi's":["LEVI'S",[B,0x6e3a30],{sign:0xa8754a,frame:0xc39a66,base:[S,0x8f8a80]}],
+  // The short wall that cuts the corner has the door.
+  Lululemon:['LULULEMON',[SI,0xe6e1d6],{draw:e=>lululemon(e.len>4&&e.len<6,e.len>6)}],
   '[solidcore] Madison':['[SOLIDCORE]',[P,slate],{ink:ivory,canopy:0xa9744f,pier:[B,red],frame:0x5d4636,blade:ink,num:'536'}],
   'Smile Doctors Braces':['SMILE DOCTORS',[SI,white],{ink:0xa4312f,awning:[0x6d2326]}],
   FreshFin:['FRESHFIN',[B,tan],{sign:0x1f5f73}],
@@ -113,13 +118,13 @@ function front(m,e,top,level,foot,s){
   if(s.stripes&&m.buildingLod<2)for(let i=0,n=Math.round(L/.36);i<n;i++)if(i%2)face(m,L*i/n,L*(i+1)/n,signTop+.02,signTop+.2,ink,ENAMEL,.02);
   const middle=count>>1;
   for(let i=0;i<count;i++){
-    const l=end+i*(width+gap),r=l+width,c=(l+r)/2,g=level(c),sill=g+(s.open?.08:.42);
+    const l=end+i*(width+gap),r=l+width,c=(l+r)/2,g=level(c),sill=g+.42;
     if(i)blade(m,l-gap/2,gap,foot,head,.05,s.base?.[1]??frame,ENAMEL,back);
     const pane=(a,b)=>{
       if(b-a<.3)return face(m,a,b,foot,head,frame,ENAMEL);
       face(m,a,b,foot,sill,s.base?.[1]??shade(tint,.62),s.base?.[0]??S,.02);
       recess(m,a,b,sill,head,-back,frame,ENAMEL);
-      glazing(m,a,b,sill,head,back,Math.max(1,Math.round((b-a)/1.5)),s.open?1:2,clear,I);
+      glazing(m,a,b,sill,head,back,Math.max(1,Math.round((b-a)/1.5)),2,clear,I);
       if(near)m.panel((a+b)/2,head-.06,back+.04,b-a-.2,.07,0xffe4ad,MILK_GLASS)
     };
     if(i===middle&&width>=2.5&&!s.closed){
@@ -143,6 +148,7 @@ function front(m,e,top,level,foot,s){
     else if(s.canopy)flatCanopy(m,l-.02,r+.02,ground,signBot,1,s.canopy,0,meta)
   }
   signage(m,e,s,signBot,signTop);
+  if(s.pylon)pylon(m,L-.45,foot,top);
   if(s.blade&&L>6)bladeSign(m,end+.3,signTop-.2,s.blade,ivory,s.text.replace(/[^A-Z]/g,''))
 }
 // Blank sides and service courts: masonry, a base course and the odd door.
@@ -227,7 +233,7 @@ function layout(b,w){
     if(e.ring)return null;
     // The low piece beside Kendra Scott is the way in to the department store.
     if(b[0]===37570557&&b[6][0].length===8&&e.mx> -4296){
-      const p=part(e,0,e.len,0);p.part=once('portal',()=>add({wall,whole:true},macys));return [p]
+      const p=part(e,0,e.len,0);p.part=once('portal',()=>add({wall,whole:true},macysHall));return [p]
     }
     const cuts=[];
     for(const [,name,,x,z,X,Z] of fronts){
@@ -257,6 +263,8 @@ function layout(b,w){
     // Only the corner of sweetgreen turns the south side. Short returns
     // repeat the wall of their shop without a name.
     if(e.len<2.6)return once('return '+s.text+s.wall,()=>add({...s,whole:true},(m,e,top,level,foot)=>face(m,0,e.len,foot,top,s.wall[1],s.wall[0])));
+    // Some shops have a front of their own, see hilldale-stores.js.
+    if(s.draw)return once(name+Math.round(e.len),()=>add({...s,whole:true},s.draw(e)));
     if(big.has(name)){
       if(name==="Macy's")return once(name+(e.len>40),()=>add({wall,whole:true},e.len>40?macys:(m,e,top,level,foot)=>service(m,e,top,level,foot,wall)));
       // The market opens on its parking side. Its other walls are brick.

@@ -10,7 +10,8 @@ import {oneWay} from '../src/oneway.js';
 import {WorldStream} from '../src/stream.js';
 import {districtSeed,openDistrict} from '../src/district-packets.js';
 import {Drone} from '../src/drone.js';
-import {limitHilldale,roomState} from '../src/hilldale.js';
+import {limitHilldale,reachesWest,roomState} from '../src/hilldale.js';
+import {resolveDestination} from '../src/destinations.js';
 import {sample,validSample} from '../src/room-wire.js';
 
 const read=name=>gunzipSync(readFileSync(new URL('../public/world/'+name+'.gz',import.meta.url)));
@@ -153,6 +154,14 @@ for(const [id,name,,x,z,X,Z] of patch.shops){
   const long=Math.hypot(X-x,Z-z),u=(x+X)/2+(Z-z)/long,v=(z+Z)/2-(X-x)/long;
   assert.notEqual(world.collide(u,v,.1),'building','front against a wall: '+[name,u,v])
 }
+
+// The stop on the map is on open ground and faces a shop. A room closes it.
+const stop=resolveDestination('hilldale');
+assert.equal(world.collide(stop.x,stop.z,.5),null,'the map stop is blocked');
+assert(patch.shops.some(([,,,x,z,X,Z])=>Math.hypot((x+X)/2-stop.x,(z+Z)/2-stop.z)<stop.radius));
+assert(reachesWest(world,stop.x,stop.z));
+limitHilldale(world,{x:-3400},true);assert(!reachesWest(world,stop.x,stop.z));
+limitHilldale(world,{x:-3400},false);
 
 // Paint and traffic direction come with the data.
 for(const [i,style] of patch.crossings)assert.equal(crossingTreatment(patch.roads[i][4]),style);
