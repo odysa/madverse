@@ -20,6 +20,7 @@ Add new entries under **[Unreleased]** as part of your pull request.
 - Pack the same Lake Mendota depth readings into a smaller download for the browser and offline game (#339, #494).
 
 ### Added
+- Walk into eight more campus buildings around Memorial Union, from the reading rooms on Library Mall to the Pyle Center lounge (#566).
 - Order at A8 China and Bassett Street Brunch Club, or try 四拼饭 at Hong Kong Station and the Caniac Combo at Raising Cane’s. Find The Towers on State and the Lark at Kohl entrance on the map (#543).
 - Press 9 or tap Phone to open Canvas, enroll in WISC 101 and take a campus memories quiz. Your progress stays on this browser (#427).
 - **University Avenue west to Hilldale:** Walk or bike past Shorewood and Midvale to the Hilldale mall, with its shops on Price Place and The Plaza, Target, both parking ramps and the hotel. The mall's south end and Target follow street photographs. Most other shop fronts are estimates. Motorcycles and shared rooms still stop at the old western edge (#560).

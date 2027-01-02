@@ -9,6 +9,7 @@ import {pose as bookstorePose} from './bookstore-plan.js';
 import {upper as quietFloor} from './college-upper-plan.js';
 import {arrivals as nickStarts,court7,floor as nickFloor} from './nick-site.js';
 import {arrivals as bakkeArrivals,door as bakkeDoor,floor as bakkeFloor} from './bakke-place.js';
+import {neighbors} from './union-neighbors.js';
 function unionArea(x,z){
   const [u,v]=unionPoint(x,z);
   if(u>14.18&&v< -1.28)return 'Lakeview Lounge';
@@ -83,7 +84,8 @@ export const INDOORS=[
   {id:7,slug:'bakke',name:'Bakke Recreation & Wellbeing Center',floor:bakkeFloor,sound:'hall',useSpawn:true,
     entries:[door('the Bakke',bakkeDoor.x,bakkeDoor.z,bakkeDoor.yaw,bakkeDoor.pitch)],
     arrivals:bakkeArrivals,
-    bounds:[-1714,-54,-1556,41]}
+    bounds:[-1714,-54,-1556,41]},
+  ...neighbors
 ];
 export function findSite(key,start){
   const site=INDOORS.find(site=>site.id===key||site.slug===key);

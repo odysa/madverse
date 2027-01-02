@@ -9,7 +9,10 @@ import {nearTable} from './pool-room.js';
 import {IndoorMap} from './indoor-map.js';
 import {entrance,elevator,elevatorStops,floorKey,stepOut,nearestDoor,approach,validateInterior,indoorMeeting} from './indoor-sites.js';
 
+import {neighbors} from './union-neighbors.js';
 const create={
+  ...Object.fromEntries(neighbors.map(site=>[site.slug,async options=>
+    (await import('./neighbor-visit.js')).openNeighbor(site,options)])),
   union:async options=>(await import('./rathskeller.js')).createRathskeller(options),
   college:async options=>(await import('./college-visit.js')).createCollege(options),
   redgym:async options=>(await import('./redgym.js')).createRedGym(options),

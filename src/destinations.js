@@ -1,3 +1,4 @@
+import { neighbors } from './union-neighbors.js';
 import { gamesAt } from './activities.js';
 import { BAGS_SPOT } from './bags-sim.js';
 import { bakke } from './bakke-place.js';
@@ -18,7 +19,7 @@ export const TEACHING=buildings.map(([
   id:'uw-'+mapId,category:'academic',name,shortName:label||name,icon:icon[type],
   address,aliases,departments,type,code,facility,mapId,osm,labelX,labelZ,
   rooms:rows.map(([number,capacity,flag])=>({number,capacity,offline:flag===1})),
-  x,z,yaw,pitch,radius:2.4,approach,note:approach+' · Exterior stop',
+  x,z,yaw,pitch,radius:2.4,approach,note:neighbors.some(site=>site.mapId===mapId)?approach+' · Walk inside':approach+' · Exterior stop',
 }));
 
 // A separate stop on the green, without changing the 17 landmark stamps.
